@@ -11,6 +11,6 @@ Approved project direction (Interflora, v3.20):
 - Inspect every new asset during intermediate placement steps as well as in completed arrangements, with varied drop positions and every supported container.
 - Preserve approved world assets and other gameplay when iterating the art.
 
-## Customer deliveries (v3.21)
+## Customer deliveries (v3.22)
 - Keep approved portraits, recognizable outfits and group proportions intact. Position customers behind the actual counter edge and keep the active construction zone unobscured.
-- When the order is delivered, animate contact with the actual container, lift the existing composed arrangement as one object, and keep it attached to the carrier until it leaves the scene. The next order begins only after the previous group exits.
+- When the order is delivered, smoothly move the exact existing composed arrangement to its carry position and keep it attached to the customer until they leave the scene. Do not animate synthetic grabbing hands, sleeves or other added limbs over the approved portraits. The next order begins only after the previous group exits.
