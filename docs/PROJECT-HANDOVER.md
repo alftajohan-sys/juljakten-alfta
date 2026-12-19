@@ -5,11 +5,11 @@ Snapshot: 19 December 2026. Target release: Christmas Eve morning, 24 December 2
 ## 1. Canonical baseline and workflow
 
 - GitHub repository: https://github.com/alftajohan-sys/juljakten-alfta
-- Actual game as of handover: **v358.html** / [Play v3.58](https://alftajohan-sys.github.io/juljakten-alfta/v358.html).
-- Baseline game commit `59cd74b5e27f19499004cd78b666e329ce65490e` (v3.58). Previous build v357 at `ca046224e25e8bbd4c16ac3891fcf5a35fe33a02`. Keep both for rollback.
-- GitHub Pages publishes numbered static HTML builds from main. Do not use the historical index.html as starting source; do not overwrite it or publish the final release until authorized. The final public entry URL is a future decision.
-- When a task arrives, inspect HEAD and the highest current numbered HTML referenced by the latest game commit. Increment the version (v359.html = 3.59), copy the latest main HTML, version changed modules and update imports. No previous release modifications. Single coherent push; verify actual deployment.
-- No bundler or backend. Serve the repository over HTTP. Three.js 0.170.0 CDN and GLTFLoader via pinned import URLs; textures, models, audio and sprites are checked into repo. QA dependencies are dev-only. Network access required for CDN unless a future approved task vendors it.
+- Actual game as of handover: **v359.html** / [Play v3.59](https://alftajohan-sys.github.io/juljakten-alfta/v359.html).
+- Rollback builds: v3.58 at `59cd74b5e27f19499004cd78b666e329ce65490e`, v3.57 at `ca046224e25e8bbd4c16ac3891fcf5a35fe33a02`. Keep both for rollback.
+- Branch separation (see `docs/DEPLOYMENT.md`): `main` serves numbered development builds on GitHub Pages; a dedicated `production` branch is reserved for explicitly approved public releases exported to Cloudflare Pages (`*.pages.dev`) via `node scripts/export-production.mjs --production` gated by `scripts/release-config.json`. Do not use the historical `index.html` as starting source and do not promote to `production` without explicit owner signoff.
+- When a task arrives, inspect HEAD and the highest current numbered HTML referenced by the latest game commit. Increment the version (e.g. `v360.html`), copy the latest main HTML, version changed modules and update imports. No previous release modifications. Single coherent push; verify actual deployment.
+- No bundler or backend. Serve the repository over HTTP. As of v3.59, official Three.js 0.170.0 (`three.module.min.js`, `GLTFLoader.js`, `BufferGeometryUtils.js`, `LICENSE`) is vendored locally in `vendor/three-0.170.0/` using a single runtime instance with zero external runtime CDN dependencies. QA dependencies in `qa/` remain dev-only.
 
 ## 2. Story / game direction
 
@@ -21,11 +21,11 @@ The newly walkable northeastern snow corridor was identified from the screenshot
 
 ## 3. Architecture and version map
 
-`v358.html` is the primary world source (inline scripts/styles, 2D fallback, async 3D bootstrap, renderer, 40-degree orthographic follow camera, building geometry, roads, decorations, snow, player, entry triggers, HUD, movement, music, quest integration).
+`v359.html` is the primary world source (inline scripts/styles, 2D fallback, async 3D bootstrap using vendored `vendor/three-0.170.0/`, renderer, 40-degree orthographic follow camera, building geometry, roads, decorations, snow, player, entry triggers, HUD, movement, deferred music boot, quest integration).
 - World coordinates x/z; most legacy 2D collision code calls the z coordinate y. `buildings`, `hits(b,x,y)`, `blocked(x,y)`, `snowBoundary`, `snowInside`, `driftBlocked`, `waterBlocked`, `makeEntrancePrompt`, `near*` are key anchors. Do not confuse local meshes (sometimes rotated by Pi) with world-space entrance positions. `W=4300,H=3550,WEST=1050,NORTH=2050,SECRET_NORTH=3010`.
 - `adventure/quest-v5.js`: mission list and entrance locations, intros/cutscenes, backpack, progress, completion, final stage state, saved data. `adventure/wayfinding-v1.js`: navigation and entrance radii. `adventure/scenes/`: intro art. Use existing state, IDs and data contract instead of parallel save system. New quest version must preserve `juljakten.adventure.v1`.
 - Entry flow: `quest.intro(id)` -> lazy import module -> set active/suspend map -> start function(T, renderer, onExit) -> completion event `juljakten:mission-complete` with `detail.id` -> clean up and returnToMap. Exact wrapper varies by mini-game; inspect before edits. Completion only on actual win, once, not on premature exit. Escape/exit/re-entry must release animation frames, pointer captures, listeners and dispose owned renderer/meshes/textures/audio. Never dispose the main map renderer.
-- `intro-v1/intro-v2.js` and intro art: main start sequence. Main theme `Hidden Winter Village.mp3`; workshop soundtrack `Wrench & Whistle.mp3`; restore main theme on exit and respect music toggle. Browser audio starts on interaction.
+- `intro-v1/intro-v3.js` and intro art: main start sequence with progressive scene preloading (zero title-screen eager preload; Scene 1 loads during title fadeout, Scenes 2–4 preload sequentially ahead of playback with slow-network boundary hold). Main theme `Hidden Winter Village.mp3` defers loading via `data-src` + `preload="none"` until `Starta Spelet`; workshop soundtrack `Wrench & Whistle.mp3`; restore main theme on exit and respect music toggle. Browser audio starts on interaction.
 - `minigames/mobile-orientation-v1.js`: request native fullscreen/orientation lock if supported, physical rotation prompt otherwise. `input-comfort-v1.js`: floating stick, dead zone, pointer IDs, instant press. `instruction-ui-v2.js`: common instruction panel. Map/dev camera zoom remains accessible for testing; disable for release with owner's permission. Responsive controls must use pointer events, not only mouse events.
 - Snow perimeter optimization v3.52: cull tiles outside view; ground classifier packed (~2 bits/pixel), downsample texture depending on device; no massive invisible exterior mesh. Maintain mobile performance and existing snow appearance.
 
@@ -67,8 +67,7 @@ Småstadsliv characters have user-reported written permission; preserve Stånk-T
 - v3.56: improved checkout art to 2D customer portraits in 3D shops, bakery intro animation, workshop visuals and quest-gated exterior decorations. User then requested larger NPCs and better bags.
 - v3.57: portrait scaling, open branded paper bags, pack animation, school model improvements, northeast passage collision/floor extension. Automated tests passed: checkout full 10-customer workflow incl. wrong payments, pharmacy 60 real pointer drags, school chase controls and scripted ending, route through corridor and 16 mission entrance navigation. **Actual browser/device art approval and exact secret-area confirmation outstanding.**
 - v3.58: removed oversized Grillhuset rear board, retained small roof board, placed entry below small sign on camera-facing kiosk wall; adjusted collision to exact main plus kiosk footprints and quest location. Automated path/collision checks passed. Visual placement awaiting owner approval.
-
-This handover adds docs/test utilities only, no new game build or changes to v358.
+- v3.59: release infrastructure & loading optimization — vendored Three.js 0.170.0 + GLTFLoader locally (`vendor/three-0.170.0/`, single runtime instance, zero external CDN dependencies), deferred `Hidden Winter Village.mp3` until user start, replaced eager intro preload with progressive scene loading (`intro-v1/intro-v3.js`, cutting initial title-screen wire load from ~5.59 MB to ~0.47 MB), added zero-dependency production export script (`scripts/export-production.mjs`) with approval gate (`scripts/release-config.json`), safe Cloudflare `_headers` caching, deployment manifest + checksums, local capacity harness (`qa/capacity-local.mjs`), and branch separation workflow (`docs/DEPLOYMENT.md`). No gameplay, art, map, or finale changes. Public Cloudflare production deployment held pending owner approval.
 
 ## 7. Priority before release (owner to confirm)
 

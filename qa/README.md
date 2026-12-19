@@ -2,7 +2,12 @@
 Run from the repository root with Node.js 20+ (modern LTS), npm, and an internet connection to install test-only dependencies:
 ```sh
 npm --prefix qa install
-npm --prefix qa test -- v358.html
+npm --prefix qa test -- v359.html
+```
+To test the exported production bundle locally (400 / 1,000 / 2,000 burst sessions strictly on `127.0.0.1`):
+```sh
+node scripts/export-production.mjs v359.html --preview
+node qa/capacity-local.mjs
 ```
 Specify the exact latest candidate HTML in the second command. It discovers its active JavaScript imports. This suite is for v3.58 architecture and later compatible builds; if structure changes, update instrumentation adapters deliberately with tests still enforcing the agreed contract. During an approved redesign, adjust assertions only to the owner's new specification.
 

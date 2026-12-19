@@ -1,0 +1,6 @@
+{
+  "approvedProductionBuild": null,
+  "approvedCommit": null,
+  "publicChannel": "production",
+  "notes": "Set approvedProductionBuild (for example 'v359.html') only after explicit owner signoff before promoting to the production branch."
+}
