@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const build=process.argv[2]||'v358.html';
 if(!/^v\d+\.html$/.test(build)||!fs.existsSync(path.join(root,build)))throw Error('Supply an existing numbered build, e.g. npm --prefix qa test -- v358.html');
-const cases=[['syntax.mjs'],['immutable.mjs'],['logic.mjs'],['routes.mjs'],['checkout.mjs','desktop'],['checkout.mjs','portrait'],['school.mjs']];
+const cases=[['syntax.mjs'],['immutable.mjs'],['headers.mjs'],['logic.mjs'],['routes.mjs'],['checkout.mjs','desktop'],['checkout.mjs','portrait'],['school.mjs']];
 const fails=[];
 for(const [file,mode] of cases){
  console.log('\n=== '+file+(mode?' / '+mode:'')+' ('+build+') ===');

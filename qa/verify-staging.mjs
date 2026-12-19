@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Single-client, low-volume authorized staging verifier for Juljakten i Alfta.
-   Sends ~12 normal HTTP requests total (zero load testing).
+   Sequentially verifies every exported runtime path in /deployment-manifest.json (zero load bursts).
    Usage:
      node qa/verify-staging.mjs https://juljakten-alfta-staging.pages.dev/
      node qa/verify-staging.mjs http://127.0.0.1:8101/ --allow-local-http
@@ -25,11 +25,11 @@ if (base.protocol !== 'https:') {
   }
 }
 
-async function req(relPath, headers = {}) {
+async function req(relPath, { method = 'GET', headers = {} } = {}) {
   const url = new URL(relPath, base);
   const t0 = performance.now();
-  const res = await fetch(url, { headers, redirect: 'follow' });
-  const buf = Buffer.from(await res.arrayBuffer());
+  const res = await fetch(url, { method, headers, redirect: 'follow' });
+  const buf = method === 'HEAD' ? Buffer.alloc(0) : Buffer.from(await res.arrayBuffer());
   return {
     url: res.url,
     status: res.status,
@@ -38,6 +38,21 @@ async function req(relPath, headers = {}) {
     text: () => buf.toString('utf8'),
     headers: Object.fromEntries(res.headers.entries())
   };
+}
+
+function assertSingleCacheControl(label, actualCC, expectedCC) {
+  assert(actualCC, `Missing Cache-Control on ${label}`);
+  const maxAgeCount = (actualCC.match(/max-age=/gi) || []).length;
+  assert.equal(
+    maxAgeCount,
+    1,
+    `Duplicate/conflicting Cache-Control detected on ${label}: "${actualCC}"`
+  );
+  assert.equal(
+    actualCC.trim().toLowerCase(),
+    expectedCC.trim().toLowerCase(),
+    `Cache-Control mismatch on ${label}: expected "${expectedCC}", got "${actualCC}"`
+  );
 }
 
 console.log('=== Authorized Single-Client Staging Verification ===');
@@ -49,70 +64,66 @@ assert.equal(home.status, 200, 'Entry / did not return HTTP 200');
 const html = home.text();
 assert(html.includes('<title>Juljakten i Alfta</title>'), 'Unexpected HTML title');
 assert(!html.includes('cdn.jsdelivr.net') && !html.includes('esm.sh'), 'External CDN reference found in entry HTML');
-assert(
-  /max-age=0/i.test(home.headers['cache-control'] || '') && /must-revalidate/i.test(home.headers['cache-control'] || ''),
-  `Expected max-age=0, must-revalidate on /, got: ${home.headers['cache-control']}`
-);
-assert(
-  /noindex/i.test(home.headers['x-robots-tag'] || ''),
-  `Expected X-Robots-Tag: noindex on staging /, got: ${home.headers['x-robots-tag']}`
-);
-console.log(`PASS / -> ${home.status} (${home.ms}ms, ${home.bytes} B decoded) | Cache-Control: ${home.headers['cache-control']} | X-Robots-Tag: ${home.headers['x-robots-tag']} | Server: ${home.headers['server'] || 'n/a'} | CF-Cache: ${home.headers['cf-cache-status'] || 'n/a'}`);
+assertSingleCacheControl('/', home.headers['cache-control'], 'public, max-age=0, must-revalidate');
+assert.equal(home.headers['x-content-type-options'], 'nosniff', 'Missing nosniff on /');
+assert(/noindex/i.test(home.headers['x-robots-tag'] || ''), `Expected X-Robots-Tag: noindex on /, got: ${home.headers['x-robots-tag']}`);
+console.log(`PASS / -> ${home.status} (${home.ms}ms, ${home.bytes} B decoded) | Cache-Control: ${home.headers['cache-control']} | X-Robots-Tag: ${home.headers['x-robots-tag']} | Enc: ${home.headers['content-encoding'] || 'identity'}`);
 
 // 2. robots.txt check
 const robots = await req('/robots.txt');
 assert.equal(robots.status, 200, 'Expected /robots.txt on staging');
 assert(/Disallow:\s*\//i.test(robots.text()), 'robots.txt does not disallow crawlers');
-console.log('PASS /robots.txt -> Disallow: /');
+assertSingleCacheControl('/robots.txt', robots.headers['cache-control'], 'public, max-age=3600, must-revalidate');
+console.log(`PASS /robots.txt -> Disallow: / | Cache-Control: ${robots.headers['cache-control']}`);
 
 // 3. Manifest check
 const mfRes = await req('/deployment-manifest.json');
 assert.equal(mfRes.status, 200, 'deployment-manifest.json missing');
+assertSingleCacheControl('/deployment-manifest.json', mfRes.headers['cache-control'], 'public, max-age=0, must-revalidate');
 const manifest = JSON.parse(mfRes.text());
 assert.equal(manifest.externalCdnFree, true, 'Manifest does not confirm externalCdnFree');
 assert(manifest.channel === 'staging' || manifest.channel === 'preview', `Unexpected channel: ${manifest.channel}`);
-console.log(`PASS /deployment-manifest.json -> build=${manifest.sourceBuild}, channel=${manifest.channel}, files=${manifest.fileCount}, totalMiB=${manifest.totalMiB}`);
+console.log(`PASS /deployment-manifest.json -> build=${manifest.sourceBuild}, channel=${manifest.channel}, files=${manifest.fileCount}, rules=${manifest.headersFile?.ruleCount}, totalMiB=${manifest.totalMiB}`);
 
-// 4. Key immutable versioned assets
-const immutableTargets = [
-  '/vendor/three-0.170.0/three.module.min.js',
-  '/vendor/three-0.170.0/GLTFLoader.js',
-  '/ekmans-v040.glb',
-  '/' + manifest.files.find(f => f.path.startsWith('intro-v1/intro-')).path,
-  '/' + manifest.files.find(f => f.path.startsWith('adventure/quest-')).path
-];
-for (const p of immutableTargets) {
-  const r = await req(p);
-  assert.equal(r.status, 200, `Expected 200 for ${p}`);
-  assert(
-    /max-age=31536000/i.test(r.headers['cache-control'] || '') && /immutable/i.test(r.headers['cache-control'] || ''),
-    `Expected immutable cache header on ${p}, got: ${r.headers['cache-control']}`
-  );
-  console.log(`PASS [immutable] ${p} -> ${r.status} (${r.ms}ms) | Cache-Control: ${r.headers['cache-control']} | Enc: ${r.headers['content-encoding'] || 'identity'} | CF-Cache: ${r.headers['cf-cache-status'] || 'n/a'}`);
+// 4. Sequential single-client HEAD verification across ALL exported runtime paths
+let verifiedAll = 0;
+const counts = { immutable: 0, mutable: 0, revalidate: 0 };
+for (const entry of manifest.files) {
+  const urlPath = entry.path === 'index.html'
+    ? '/index.html'
+    : '/' + entry.path.split('/').map(encodeURIComponent).join('/');
+  const r = await req(urlPath, { method: 'HEAD' });
+  assert.equal(r.status, 200, `Expected 200 for ${urlPath}, got ${r.status}`);
+  assertSingleCacheControl(urlPath, r.headers['cache-control'], entry.cacheControl);
+  assert.equal(r.headers['x-content-type-options'], 'nosniff', `Missing nosniff on ${urlPath}`);
+  assert(/noindex/i.test(r.headers['x-robots-tag'] || ''), `Missing noindex on ${urlPath}`);
+  verifiedAll++;
+  if (entry.cachePolicy === 'immutable-versioned') counts.immutable++;
+  else if (entry.cachePolicy === 'short-revalidated') counts.mutable++;
+  else counts.revalidate++;
 }
+console.log(`PASS ALL ${verifiedAll}/${manifest.files.length} exported runtime paths verified HTTP 200 with exact single Cache-Control (immutable=${counts.immutable}, mutable=${counts.mutable}, entry=${counts.revalidate})`);
 
-// 5. Key mutable assets (short revalidated)
-const mutableTargets = [
+// 5. Key asset compression & warm ETag 304 revalidation checks
+const keyAssets = [
   '/assets/juljakten-start.webp',
-  '/Hidden%20Winter%20Village.mp3'
+  '/Hidden%20Winter%20Village.mp3',
+  '/Wrench%20%26%20Whistle.mp3',
+  '/' + manifest.files.find(f => f.path.startsWith('intro-v1/intro-')).path,
+  '/vendor/three-0.170.0/three.module.min.js',
+  '/ekmans-v040.glb',
+  '/adventure/scenes/gnutt-v2.webp',
+  '/adventure/scenes/ica.webp'
 ];
-for (const p of mutableTargets) {
-  const r = await req(p);
-  assert.equal(r.status, 200, `Expected 200 for ${p}`);
-  assert(
-    /max-age=3600/i.test(r.headers['cache-control'] || '') && !/immutable/i.test(r.headers['cache-control'] || ''),
-    `Expected short revalidated cache header on ${p}, got: ${r.headers['cache-control']}`
-  );
-  console.log(`PASS [mutable]   ${p} -> ${r.status} (${r.ms}ms) | Cache-Control: ${r.headers['cache-control']} | CF-Cache: ${r.headers['cf-cache-status'] || 'n/a'}`);
+for (const p of keyAssets) {
+  const r1 = await req(p, { method: 'HEAD' });
+  let revalStatus = 'no-etag';
+  if (r1.headers['etag']) {
+    const r2 = await req(p, { method: 'GET', headers: { 'If-None-Match': r1.headers['etag'] } });
+    assert.equal(r2.status, 304, `Expected 304 Not Modified on ETag revalidation for ${p}, got ${r2.status}`);
+    revalStatus = '304-OK';
+  }
+  console.log(`PASS [sample] ${p} -> 200 | Cache-Control: ${r1.headers['cache-control']} | Enc: ${r1.headers['content-encoding'] || 'identity'} | ETag: ${revalStatus}`);
 }
 
-// 6. Warm-cache conditional revalidation check (ETag -> 304)
-if (home.headers['etag']) {
-  const reval = await req('/', { 'If-None-Match': home.headers['etag'] });
-  assert.equal(reval.status, 304, `Expected 304 Not Modified on ETag revalidation, got ${reval.status}`);
-  console.log(`PASS warm ETag revalidation on / -> 304 Not Modified (${reval.ms}ms)`);
-} else {
-  console.log('INFO / did not return ETag header; check browser DevTools Network tab for 304/disk cache behavior.');
-}
-
-console.log('\nSTAGING VERIFICATION PASSED (single-client HTTP checks complete). Perform browser/mobile/rollback manual checklist in docs/STAGING-SETUP.md.');
+console.log('\nSTAGING VERIFICATION PASSED: zero duplicate Cache-Control headers, all exported runtime paths verified.');

@@ -19,6 +19,7 @@ const distDir = path.join(root, 'dist');
 const MAX_CF_FILE_BYTES = 25 * 1024 * 1024; // 25 MiB Cloudflare Pages per-file limit
 const MAX_CF_FILES = 20000;                 // 20,000 files Cloudflare Pages Free limit
 const MAX_CF_HEADER_RULES = 100;            // 100 rules Cloudflare Pages _headers limit
+const MAX_CF_HEADER_LINE_LEN = 2000;        // 2,000 chars per header line Cloudflare Pages limit
 
 const TEXT_EXTS = new Set(['.html', '.js', '.mjs', '.css', '.json', '.svg', '.txt', '.md', '']);
 
@@ -57,7 +58,17 @@ const isProduction = args.includes('--production');
 const isStaging = args.includes('--staging');
 const isPreview = args.includes('--preview');
 const recordImmutable = args.includes('--record-immutable');
-const positional = args.filter(a => !a.startsWith('--'));
+let customOutDir = null;
+const positional = [];
+for (let i = 0; i < args.length; i++) {
+  if (args[i] === '--out') {
+    customOutDir = args[++i];
+    if (!customOutDir) fail('--out requires a directory path.');
+  } else if (!args[i].startsWith('--')) {
+    positional.push(args[i]);
+  }
+}
+const targetDistDir = customOutDir ? path.resolve(root, customOutDir) : distDir;
 
 const modeCount = [isProduction, isStaging, isPreview].filter(Boolean).length;
 if (modeCount > 1) {
@@ -392,12 +403,73 @@ if (isProduction && unregisteredImmutable.length > 0) {
   );
 }
 
+function encodeUrlPath(rel) {
+  return '/' + rel.split('/').map(encodeURIComponent).join('/');
+}
+
+function matchHeaderPattern(pattern, urlPath) {
+  if (pattern === urlPath) return true;
+  const rx = new RegExp('^' + pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$');
+  return rx.test(urlPath);
+}
+
+// Simulate Cloudflare Pages additive _headers matching: every matching rule appends headers.
+export function verifyNoOverlappingHeaders(headersContent, expectedEntries, isStagingChannel) {
+  const rules = [];
+  let cur = null;
+  for (const rawLine of headersContent.split(/\r?\n/)) {
+    if (rawLine.length > MAX_CF_HEADER_LINE_LEN) {
+      fail(`_headers line exceeds Cloudflare limit (${MAX_CF_HEADER_LINE_LEN} chars): ${rawLine.slice(0, 80)}...`);
+    }
+    const line = rawLine.trimEnd();
+    if (!line.trim() || line.trim().startsWith('#')) continue;
+    if (!/^\s/.test(line)) {
+      cur = { pattern: line.trim(), headers: [] };
+      rules.push(cur);
+    } else if (cur) {
+      const idx = line.indexOf(':');
+      if (idx > 0) cur.headers.push([line.slice(0, idx).trim(), line.slice(idx + 1).trim()]);
+    }
+  }
+  if (rules.length > MAX_CF_HEADER_RULES) {
+    fail(`Generated _headers has ${rules.length} rules, exceeding Cloudflare Pages limit of ${MAX_CF_HEADER_RULES}.`);
+  }
+
+  for (const { urlPath, expectedCacheControl } of expectedEntries) {
+    const cacheValues = [];
+    const securityValues = new Map();
+    for (const rule of rules) {
+      if (!matchHeaderPattern(rule.pattern, urlPath)) continue;
+      for (const [k, v] of rule.headers) {
+        const lk = k.toLowerCase();
+        if (lk === 'cache-control') cacheValues.push(`${v} (via "${rule.pattern}")`);
+        else securityValues.set(lk, v);
+      }
+    }
+    if (cacheValues.length !== 1) {
+      fail(`Cache-Control overlap/missing for "${urlPath}": matched ${cacheValues.length} rules -> [${cacheValues.join(', ')}]`);
+    }
+    const actualCC = cacheValues[0].replace(/ \(via ".*"\)$/, '');
+    if (actualCC !== expectedCacheControl) {
+      fail(`Cache-Control mismatch for "${urlPath}": expected "${expectedCacheControl}", got "${actualCC}"`);
+    }
+    if (securityValues.get('x-content-type-options') !== 'nosniff') {
+      fail(`Missing X-Content-Type-Options: nosniff on "${urlPath}"`);
+    }
+    if (isStagingChannel && securityValues.get('x-robots-tag') !== 'noindex, nofollow') {
+      fail(`Missing X-Robots-Tag: noindex, nofollow on staging path "${urlPath}"`);
+    }
+  }
+  return rules.length;
+}
+
 function buildHeadersFile(files, isStagingChannel) {
+  // Global rule carries ONLY security / staging noindex headers — NEVER Cache-Control,
+  // because Cloudflare Pages appends matching _headers blocks rather than overriding.
   const globalLines = [
     '/*',
     '  X-Content-Type-Options: nosniff',
-    '  Referrer-Policy: strict-origin-when-cross-origin',
-    '  Cache-Control: public, max-age=3600, must-revalidate'
+    '  Referrer-Policy: strict-origin-when-cross-origin'
   ];
   if (isStagingChannel) {
     globalLines.push('  X-Robots-Tag: noindex, nofollow');
@@ -407,37 +479,82 @@ function buildHeadersFile(files, isStagingChannel) {
     globalLines,
     ['/', '  Cache-Control: public, max-age=0, must-revalidate'],
     ['/index.html', '  Cache-Control: public, max-age=0, must-revalidate'],
-    ['/*.html', '  Cache-Control: public, max-age=0, must-revalidate'],
     ['/deployment-manifest.json', '  Cache-Control: public, max-age=0, must-revalidate']
   ];
+  if (isStagingChannel) {
+    blocks.push(['/robots.txt', '  Cache-Control: public, max-age=3600, must-revalidate']);
+  }
 
+  // 1) Immutable versioned directory rules (guaranteed 100% immutable contents)
   for (const prefix of IMMUTABLE_DIR_PREFIXES) {
     if (files.some(f => f.startsWith(prefix))) {
       blocks.push([`/${prefix}*`, '  Cache-Control: public, max-age=31536000, immutable']);
     }
   }
 
-  for (const rel of files) {
-    if (IMMUTABLE_DIR_PREFIXES.some(p => rel.startsWith(p))) continue;
-    if (isVersionedFilename(rel)) {
-      const encoded = '/' + rel.split('/').map(encodeURIComponent).join('/');
-      blocks.push([encoded, '  Cache-Control: public, max-age=31536000, immutable']);
+  // 2) Pure-mutable directory rules (ONLY when every file under dir/ is short-revalidated, zero immutable overlap)
+  const mutableFiles = files.filter(f => classifyCache(f).policy === 'short-revalidated');
+  const immutableFiles = files.filter(f => classifyCache(f).policy === 'immutable-versioned');
+  const pureMutableDirPrefixes = [];
+  const candidateDirs = [...new Set(mutableFiles.map(f => path.posix.dirname(f)).filter(d => d !== '.'))].sort();
+
+  for (const dir of candidateDirs) {
+    const prefix = dir + '/';
+    if (pureMutableDirPrefixes.some(p => prefix.startsWith(p))) continue;
+    const hasNonMutable = files.some(f => f.startsWith(prefix) && classifyCache(f).policy !== 'short-revalidated');
+    if (!hasNonMutable) {
+      pureMutableDirPrefixes.push(prefix);
+      blocks.push([`/${prefix}*`, '  Cache-Control: public, max-age=3600, must-revalidate']);
     }
+  }
+
+  // 3) Root unversioned .mp3 rule (avoids URL-encoding space/ampersand ambiguity if zero immutable .mp3 files exist)
+  const rootMutableMp3s = mutableFiles.filter(f => !f.includes('/') && f.toLowerCase().endsWith('.mp3'));
+  const hasImmutableMp3 = immutableFiles.some(f => f.toLowerCase().endsWith('.mp3'));
+  const useMp3Wildcard = rootMutableMp3s.length > 0 && !hasImmutableMp3;
+  if (useMp3Wildcard) {
+    blocks.push(['/*.mp3', '  Cache-Control: public, max-age=3600, must-revalidate']);
+  }
+
+  // 4) Explicit per-file mutable rules for mixed directories (e.g., adventure/scenes/ which also holds gnutt-v2.webp)
+  for (const rel of mutableFiles) {
+    if (pureMutableDirPrefixes.some(p => rel.startsWith(p))) continue;
+    if (useMp3Wildcard && !rel.includes('/') && rel.toLowerCase().endsWith('.mp3')) continue;
+    blocks.push([encodeUrlPath(rel), '  Cache-Control: public, max-age=3600, must-revalidate']);
+  }
+
+  // 5) Explicit per-file immutable rules for versioned files outside immutable directories
+  for (const rel of immutableFiles) {
+    if (IMMUTABLE_DIR_PREFIXES.some(p => rel.startsWith(p))) continue;
+    blocks.push([encodeUrlPath(rel), '  Cache-Control: public, max-age=31536000, immutable']);
   }
 
   if (blocks.length > MAX_CF_HEADER_RULES) {
     fail(`Generated _headers has ${blocks.length} rules, exceeding Cloudflare Pages limit of ${MAX_CF_HEADER_RULES}.`);
   }
 
-  return {
-    ruleCount: blocks.length,
-    content: blocks.map(b => b.join('\n')).join('\n\n') + '\n'
-  };
+  const content = blocks.map(b => b.join('\n')).join('\n\n') + '\n';
+
+  // Build exact verification matrix for every single exported URL
+  const expectedEntries = [
+    { urlPath: '/', expectedCacheControl: 'public, max-age=0, must-revalidate' },
+    { urlPath: '/index.html', expectedCacheControl: 'public, max-age=0, must-revalidate' },
+    { urlPath: '/deployment-manifest.json', expectedCacheControl: 'public, max-age=0, must-revalidate' }
+  ];
+  if (isStagingChannel) {
+    expectedEntries.push({ urlPath: '/robots.txt', expectedCacheControl: 'public, max-age=3600, must-revalidate' });
+  }
+  for (const rel of files) {
+    expectedEntries.push({ urlPath: encodeUrlPath(rel), expectedCacheControl: classifyCache(rel).header });
+  }
+  verifyNoOverlappingHeaders(content, expectedEntries, isStagingChannel);
+
+  return { ruleCount: blocks.length, content };
 }
 
 // 4. Clean and write dist/
-fs.rmSync(distDir, { recursive: true, force: true });
-fs.mkdirSync(distDir, { recursive: true });
+fs.rmSync(targetDistDir, { recursive: true, force: true });
+fs.mkdirSync(targetDistDir, { recursive: true });
 
 const manifestEntries = [];
 let totalBytes = 0;
@@ -446,7 +563,7 @@ function writeExportFile(destRel, buf) {
   if (buf.length > MAX_CF_FILE_BYTES) {
     fail(`Exported file "${destRel}" is ${(buf.length / 1048576).toFixed(2)} MiB, exceeding Cloudflare Pages 25 MiB limit.`);
   }
-  const destAbs = path.join(distDir, destRel);
+  const destAbs = path.join(targetDistDir, destRel);
   fs.mkdirSync(path.dirname(destAbs), { recursive: true });
   fs.writeFileSync(destAbs, buf);
   const hash = sha256(buf);
@@ -470,12 +587,12 @@ for (const rel of sortedFiles) {
 
 const headersObj = buildHeadersFile(sortedFiles, isStaging);
 const headersBuf = Buffer.from(headersObj.content, 'utf8');
-fs.writeFileSync(path.join(distDir, '_headers'), headersBuf);
+fs.writeFileSync(path.join(targetDistDir, '_headers'), headersBuf);
 
 // On staging, also emit robots.txt disallowing crawlers as defense-in-depth alongside X-Robots-Tag
 let extraCount = 2; // _headers + deployment-manifest.json
 if (isStaging) {
-  fs.writeFileSync(path.join(distDir, 'robots.txt'), 'User-agent: *\nDisallow: /\n', 'utf8');
+  fs.writeFileSync(path.join(targetDistDir, 'robots.txt'), 'User-agent: *\nDisallow: /\n', 'utf8');
   extraCount += 1;
 }
 
@@ -507,14 +624,14 @@ const manifest = {
 };
 
 fs.writeFileSync(
-  path.join(distDir, 'deployment-manifest.json'),
+  path.join(targetDistDir, 'deployment-manifest.json'),
   JSON.stringify(manifest, null, 2) + '\n',
   'utf8'
 );
 
 // 5. Post-export checksum verification
 for (const entry of manifestEntries) {
-  const actualBuf = fs.readFileSync(path.join(distDir, entry.path));
+  const actualBuf = fs.readFileSync(path.join(targetDistDir, entry.path));
   if (sha256(actualBuf) !== entry.sha256) {
     fail(`Checksum mismatch after export for ${entry.path}`);
   }
