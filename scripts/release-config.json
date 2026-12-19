@@ -1,6 +1,8 @@
 {
+  "stagingBuild": "v359.html",
   "approvedProductionBuild": null,
-  "approvedCommit": null,
+  "approvedSourceCommit": null,
+  "approvedBuildSha256": null,
   "publicChannel": "production",
-  "notes": "Set approvedProductionBuild (for example 'v359.html') only after explicit owner signoff before promoting to the production branch."
+  "notes": "stagingBuild is used only by --staging exports (which add X-Robots-Tag: noindex, nofollow). Production exports (--production) require approvedProductionBuild, approvedSourceCommit (the approved main commit SHA, verified as a non-circular ancestor of HEAD with zero game/asset changes since that commit), and approvedBuildSha256 (canonical SHA-256 of the approved vNNN.html)."
 }

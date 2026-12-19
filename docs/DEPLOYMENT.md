@@ -5,7 +5,8 @@
 | Channel | Git Branch | Host | Public URL | Purpose |
 |---|---|---|---|---|
 | **Development** | `main` | GitHub Pages (legacy `/` build) | `https://alftajohan-sys.github.io/juljakten-alfta/vNNN.html` | Numbered dev/QA builds, rollback archive, and emergency backup |
-| **Production** | `production` | Cloudflare Pages (Free plan) | `https://<project>.pages.dev/` (permanent public origin) | Public Christmas Eve launch (unlimited static bandwidth & global edge) |
+| **Staging** | `staging` | Cloudflare Pages (`juljakten-alfta-staging`, Free) | `https://juljakten-alfta-staging.pages.dev/` (unlisted / Access-protected + `noindex`) | Pre-release Cloudflare edge/header/mobile/rollback verification |
+| **Production** | `production` | Cloudflare Pages (`juljakten-alfta`, Free) | `https://juljakten-alfta.pages.dev/` (permanent public origin) | Public Christmas Eve launch (unlimited static bandwidth & global edge) |
 
 - **No paid custom domain, database, paid tier, or backend is required.**
 - **Origin & `localStorage` rule:** Browser `localStorage` (`juljakten.adventure.v1`) is scoped strictly by **origin** (`scheme + host + port`), not path. Serving every future approved release at `/` (`index.html`) on one permanent `*.pages.dev` origin preserves player progression across all updates and emergency hotfixes.
@@ -20,19 +21,36 @@ The zero-dependency export script builds a minimal static bundle in `dist/` (ign
   ```sh
   node scripts/export-production.mjs v359.html --preview
   ```
+- **Staging export** (run by Cloudflare Pages staging project; automatically adds `X-Robots-Tag: noindex, nofollow` and `robots.txt`):
+  ```sh
+  node scripts/export-production.mjs --staging
+  ```
 - **Production build** (run by Cloudflare Pages on the `production` branch):
   ```sh
   node scripts/export-production.mjs --production
   ```
+- **Locking new immutable assets before a release:**
+  ```sh
+  node scripts/export-production.mjs vNNN.html --record-immutable
+  ```
 
 ### Built-in Safety Gates
-1. **Approval lock (`scripts/release-config.json`):** `--production` fails immediately unless `approvedProductionBuild` is explicitly set to a valid `vNNN.html`. On `main`, `approvedProductionBuild` remains `null` so an unapproved development build can never be deployed accidentally.
-2. **Zero external runtime CDN enforcement:** Export fails if any external CDN (`cdn.jsdelivr.net`, `esm.sh`, `unpkg.com`, `cdnjs.cloudflare.com`) appears in the target HTML or active JS modules.
-3. **Complete dependency & integrity checks:** Recursively discovers all active ES modules, external `<script src>` files, vendored Three.js 0.170.0 + `LICENSE`, intro artwork, all 16 mission scene cards and mini-game assets, audio, and GLB models; fails if any referenced file is missing; verifies SHA-256 checksums post-export; enforces Cloudflare Pages limits (≤ 25 MiB/file, ≤ 20,000 files, ≤ 100 `_headers` rules).
-4. **Output contents (`dist/`):**
-   - `dist/index.html` (promoted from the approved `vNNN.html`; source HTML is never modified)
+1. **Non-circular production approval lock (`scripts/release-config.json`):** `--production` fails immediately unless `approvedProductionBuild` (`vNNN.html`), `approvedSourceCommit` (full 40-char SHA of the approved `main` commit), and `approvedBuildSha256` (canonical SHA-256 of `vNNN.html`) are all set. To avoid a circular hash dependency, the promotion commit on `production` sits on top of `approvedSourceCommit` and modifies only `scripts/release-config.json`:
+   - Always verifies `canonicalHash(approvedProductionBuild) === approvedBuildSha256` (works on both full and shallow Cloudflare clones).
+   - When git history is present, verifies `approvedSourceCommit` is an ancestor of `HEAD` (`git merge-base --is-ancestor`) and that **zero** game or asset files changed between `approvedSourceCommit` and `HEAD`.
+   - On `main` and `staging`, `approvedProductionBuild` remains `null` so an unfinished game can never be exported in `--production` mode.
+2. **Immutable asset non-overwrite enforcement (`scripts/immutable-asset-registry.json` + `qa/immutable.mjs`):**
+   - Every file exported with `Cache-Control: public, max-age=31536000, immutable` is locked by canonical cross-platform SHA-256 in `scripts/immutable-asset-registry.json`.
+   - Both `scripts/export-production.mjs` (in all modes) and `npm --prefix qa test` (`qa/immutable.mjs`) **fail hard** if a locked immutable URL's content changes in place. Any edit to an immutable file must increment its versioned filename/path and be recorded via `--record-immutable`.
+   - `--production` also refuses to build if any new immutable asset has not been recorded in `scripts/immutable-asset-registry.json`.
+3. **Zero external runtime CDN enforcement:** Export fails if any external CDN (`cdn.jsdelivr.net`, `esm.sh`, `unpkg.com`, `cdnjs.cloudflare.com`) appears in the target HTML or active JS modules.
+   - *Tracked polish item:* `minigames/hemkop-varumottagning-v2-quest.js` (line 29) still makes an optional best-effort image fetch to `https://upload.wikimedia.org/wikipedia/commons/c/ce/Hemkop_logo.svg` with an embedded offline-safe canvas wordmark fallback. Keep the fallback intact for now and remove this external fetch completely during the final release polish pass.
+4. **Complete dependency & integrity checks:** Recursively discovers all active ES modules, external `<script src>` files, vendored Three.js 0.170.0 + `LICENSE`, intro artwork, all 16 mission scene cards and mini-game assets, audio, and GLB models; fails if any referenced file is missing; verifies SHA-256 checksums post-export; enforces Cloudflare Pages limits (≤ 25 MiB/file, ≤ 20,000 files, ≤ 100 `_headers` rules).
+5. **Output contents (`dist/`):**
+   - `dist/index.html` (promoted from the selected `vNNN.html`; source HTML is never modified)
    - Only active runtime files preserving relative paths (no historical `v*.html`, `qa/`, `docs/`, unused GLBs, or old module versions)
-   - `dist/_headers` (safe Cloudflare Pages caching rules)
+   - `dist/_headers` (safe Cloudflare Pages caching rules; adds `X-Robots-Tag: noindex, nofollow` on `--staging`)
+   - `dist/robots.txt` (`Disallow: /` on `--staging` only)
    - `dist/deployment-manifest.json` (file count, byte sizes, SHA-256 checksums, cache policy per file)
 
 ---
@@ -59,9 +77,13 @@ The zero-dependency export script builds a minimal static bundle in `dist/` (ign
    - **Build output directory:** `dist`
    - **Environment variables:** `NODE_VERSION = 22` (or any Node 20+ LTS)
 4. **Promoting an approved build (only after owner signoff):**
-   - Create/update the `production` branch from the approved `main` commit.
-   - Set `"approvedProductionBuild": "vNNN.html"` and `"approvedCommit"` in `scripts/release-config.json` on the `production` branch commit.
-   - Push `production` to GitHub. Cloudflare Pages automatically runs `node scripts/export-production.mjs --production`, deploys `dist/`, and publishes `https://<project>.pages.dev/`.
+   - Ensure all immutable assets in the candidate build are locked (`node scripts/export-production.mjs vNNN.html --record-immutable` on `main`).
+   - Record the approved `main` commit SHA (`git rev-parse HEAD`) and canonical HTML SHA-256 (printed by `node scripts/export-production.mjs vNNN.html --preview`).
+   - Create/fast-forward the `production` branch from that exact approved `main` commit.
+   - Add one release-promotion commit on `production` modifying **only** `scripts/release-config.json` to set `approvedProductionBuild`, `approvedSourceCommit`, and `approvedBuildSha256`.
+   - Push `production` to GitHub. Cloudflare Pages runs `node scripts/export-production.mjs --production`, verifies the build hash/ancestry/immutable registry, exports `dist/`, and publishes `https://<project>.pages.dev/`.
+
+For staging setup and verification before production, see [docs/STAGING-SETUP.md](STAGING-SETUP.md).
 5. **Pre-launch verification:** Open the live `*.pages.dev` URL on desktop and Android Chrome, confirm WebGL rendering, title transfer ~0.5 MB, `Cache-Control` headers in DevTools, 0 console/network errors, and reload `localStorage` persistence.
 
 ---

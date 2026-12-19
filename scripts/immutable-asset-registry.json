@@ -1,0 +1,177 @@
+{
+  "schema": "juljakten.immutable-assets.v1",
+  "assets": {
+    "adventure/gadgets-v1.webp": {
+      "canonicalSha256": "5db230372a064dd7b8bc0411d019f79b7a8d9de5c75dc9b7c5b6d92f55b31ee9",
+      "firstSeenBuild": "v359.html"
+    },
+    "adventure/quest-v5.js": {
+      "canonicalSha256": "339de2a0403e4f571e5bc99e6278f2f52209b2293ac2b54185b0a41875d7fadb",
+      "firstSeenBuild": "v359.html"
+    },
+    "adventure/scenes/gnutt-v2.webp": {
+      "canonicalSha256": "c1a3679af54bc249e853ed199583ea2f7b493c79909cddb5fb457ba429e53d10",
+      "firstSeenBuild": "v359.html"
+    },
+    "adventure/wayfinding-v1.js": {
+      "canonicalSha256": "0b64c98fcefaa17ec172a118630615290b744efba43958dcf1217152fae35f92",
+      "firstSeenBuild": "v359.html"
+    },
+    "ekmans-v040.glb": {
+      "canonicalSha256": "11389d27b8d83d83e7bb11089f53ae4b310bb9fa01a9533f0be9000115c460fc",
+      "firstSeenBuild": "v359.html"
+    },
+    "intro-v1/intro-v3.js": {
+      "canonicalSha256": "cb3435cfcbee52e1ed0c130b271df518a5b93b78100247b30be3f508ae2f1963",
+      "firstSeenBuild": "v359.html"
+    },
+    "minigames/apotek-sort-v3-quest.js": {
+      "canonicalSha256": "1b511896b1ccd1cdf64c87f569880d49156bd300f7c72fe7c1c270e9a4e0c681",
+      "firstSeenBuild": "v359.html"
+    },
+    "minigames/assets/bakery-imp-v1.webp": {
+      "canonicalSha256": "e56b043084da95fd61224be94c79164602f06070eae94e0f12611d30cfa9a11c",
+      "firstSeenBuild": "v359.html"
+    },
+    "minigames/assets/checkout-customers-v1.webp": {
+      "canonicalSha256": "bea5a432e9e551a8894ff0eadd3b77f1c352485bcaae9ad35a19938929e94d30",
+      "firstSeenBuild": "v359.html"
+    },
+    "minigames/assets/flora-v2/alfta-winter-view.webp": {
+      "canonicalSha256": "d381b579ea111d0ee7d80c5481ec84ac003664494d5ca07ba40ddfbfbdf6912c",
+      "firstSeenBuild": "v359.html"
+    },
+    "minigames/assets/flora-v2/cinnamon.webp": {
+      "canonicalSha256": "be51d30991ae85bb3c53e89e4133d64e1b1054676da27aa4bc7fdc4078c4d1d0",
+      "firstSeenBuild": "v359.html"
+    },
+    "minigames/assets/flora-v2/customers/amanda-adde.webp": {
+      "canonicalSha256": "5a1642cf0bc11081d8413cd8effe8d2c5a4c804efee6445b7782dac17a5400d5",
+      "firstSeenBuild": "v359.html"
+    },
+    "minigames/assets/flora-v2/customers/anna.webp": {
+      "canonicalSha256": "8493889bd1bf208b38db255bc5de72cba45e3a30fecf28e105361809c692c839",
+      "firstSeenBuild": "v359.html"
+    },
+    "minigames/assets/flora-v2/customers/ingemar.webp": {
+      "canonicalSha256": "982d9485c74c2589b1aed3e60a590b3c24d70d16acd6b99c7f01380403588f9e",
+      "firstSeenBuild": "v359.html"
+    },
+    "minigames/assets/flora-v2/customers/johan-family.webp": {
+      "canonicalSha256": "3e703dca05140f748b17464ce34045094e05fff05768188b2a907ab96041f2fc",
+      "firstSeenBuild": "v359.html"
+    },
+    "minigames/assets/flora-v2/customers/tanya.webp": {
+      "canonicalSha256": "4702045ce4e7ba49771e3ef557b4269d2b7d68fa00afa8a4afb3cb642f39a82d",
+      "firstSeenBuild": "v359.html"
+    },
+    "minigames/assets/flora-v2/materials.webp": {
+      "canonicalSha256": "29ecc9755f568d61ea274495f59874b18b3c4cbd7fe3e56c634513a5bdef2374",
+      "firstSeenBuild": "v359.html"
+    },
+    "minigames/assets/flora-v2/workshop.webp": {
+      "canonicalSha256": "d2ccb36d05ae8ecab4f5e55dae8a964f2def412ae15d758519c00ff0fe557d45",
+      "firstSeenBuild": "v359.html"
+    },
+    "minigames/checkout-bag-v1.js": {
+      "canonicalSha256": "9ee9f2c790facd3ab0fedad072e6fb558da8ff00eb10e9136d848a9fc12ef8fa",
+      "firstSeenBuild": "v359.html"
+    },
+    "minigames/checkout-illustrated-v2.js": {
+      "canonicalSha256": "760565679e8ba4f99588f073379612d19ac5381bed02f1683df4e9b965a0d8f1",
+      "firstSeenBuild": "v359.html"
+    },
+    "minigames/checkout-polish-v2.js": {
+      "canonicalSha256": "c71466a7275b326560e4cbea6ffb4b65c882531cff4024fda6577ff5b496aff7",
+      "firstSeenBuild": "v359.html"
+    },
+    "minigames/ekmans-checkout-v8-quest.js": {
+      "canonicalSha256": "15b38aed571f3fd32648522f0eec1d53dea66240c54ceaad1f9d8936e0462cd6",
+      "firstSeenBuild": "v359.html"
+    },
+    "minigames/flora-pixel-v9-quest.js": {
+      "canonicalSha256": "46184ed3dcf1f943efb6f203347485c67c8c3cfb886f1daec9e59dd9510b084a",
+      "firstSeenBuild": "v359.html"
+    },
+    "minigames/gnuttarna-julpynt-v3-quest.js": {
+      "canonicalSha256": "d11fc7bdad8cd276c21d3b5994c97fb745780f169d3e631d8e59a38a2aac71f9",
+      "firstSeenBuild": "v359.html"
+    },
+    "minigames/grill-cooking-v10-quest.js": {
+      "canonicalSha256": "7b6fb0fdded1010eca31eb3197fb838defba0fd6fcb0f3fcaa92db0ed20764cb",
+      "firstSeenBuild": "v359.html"
+    },
+    "minigames/hemkop-varumottagning-v2-quest.js": {
+      "canonicalSha256": "583cddb121cf2176ddf7f8abdebf48920633a44a8617c11b0a1de64fb72251c8",
+      "firstSeenBuild": "v359.html"
+    },
+    "minigames/ica-checkout-v12-quest.js": {
+      "canonicalSha256": "3eaf2f3bc6e3fe84ebc85c01aa648725691588ac142d609852d44c251b4cd8a8",
+      "firstSeenBuild": "v359.html"
+    },
+    "minigames/input-comfort-v1.js": {
+      "canonicalSha256": "5301b554d058c4f315a18c5617515679c675f1b750f2cb1ec0550e3f10be7377",
+      "firstSeenBuild": "v359.html"
+    },
+    "minigames/instruction-ui-v2.js": {
+      "canonicalSha256": "26a8e4dfc0e2feda3d0532e7140da6b9b3793b59bd36a0e4b4533d5710d91017",
+      "firstSeenBuild": "v359.html"
+    },
+    "minigames/lin-clean-v10-quest.js": {
+      "canonicalSha256": "b18f8cb7cf1d86267340f29fd2832e2b01dd670859f7e2d56b1dff2c38a5469d",
+      "firstSeenBuild": "v359.html"
+    },
+    "minigames/mobile-orientation-v1.js": {
+      "canonicalSha256": "daf641b3960c28f2a61d67c6c23d1db7054ef5dcccf4943895ce9c3d5eea9180",
+      "firstSeenBuild": "v359.html"
+    },
+    "minigames/napoli-boxes-v2-quest.js": {
+      "canonicalSha256": "8a9bba8d7b49490db46700acdc3c0ff1130ebfceb9da1c255786fdae865af496",
+      "firstSeenBuild": "v359.html"
+    },
+    "minigames/okq8-fritz-v5-quest.js": {
+      "canonicalSha256": "029fd8fa1d0f2eae7ca587104887bfe5f7bf391b34dae7804acc980d3bcd6524",
+      "firstSeenBuild": "v359.html"
+    },
+    "minigames/permia-assembly-v4-quest.js": {
+      "canonicalSha256": "0efaf4c6ab8a2226be64ec923b1b0255f6c98c1acec4b68c1efcacb30ee4499b",
+      "firstSeenBuild": "v359.html"
+    },
+    "minigames/pizza-cooking-v10-quest.js": {
+      "canonicalSha256": "c09c576895c031bcf111c9046f224aefb4d3dda0969ac967629ea5d0b427effa",
+      "firstSeenBuild": "v359.html"
+    },
+    "minigames/rekonomerna-office-v5-quest.js": {
+      "canonicalSha256": "ce1c4e76e6aea6a129f1dbb5656ce1c0cc502c68e8045ca5598414b9d1633c71",
+      "firstSeenBuild": "v359.html"
+    },
+    "minigames/school-run-v12-cutscene.js": {
+      "canonicalSha256": "9b0c529123eb9bf982bfb3fabd2c063d9c434a51260fcccda770073903e94224",
+      "firstSeenBuild": "v359.html"
+    },
+    "minigames/sporthall-straff-v5-quest.js": {
+      "canonicalSha256": "ec1faf3f556148c0b6e177ae78497c1f815baa7a90ff1632bb8a7ebc41294d7f",
+      "firstSeenBuild": "v359.html"
+    },
+    "minigames/wash-v14-quest.js": {
+      "canonicalSha256": "579c4beeb4dbbe6d89698224d15185719c3f4107b73ddc347db4064a0986cc7c",
+      "firstSeenBuild": "v359.html"
+    },
+    "vendor/three-0.170.0/BufferGeometryUtils.js": {
+      "canonicalSha256": "b9ea77ef3aacbf82d386c33311067e6ea4a3aac4190b32e001bdd11d063fb6ae",
+      "firstSeenBuild": "v359.html"
+    },
+    "vendor/three-0.170.0/GLTFLoader.js": {
+      "canonicalSha256": "d6b517ee599c974f9b3648b11621dc23d41de24adcac3c826b3985a9313f6b84",
+      "firstSeenBuild": "v359.html"
+    },
+    "vendor/three-0.170.0/LICENSE": {
+      "canonicalSha256": "4c40a1ef62450b857c3b2aaf294936304cd552d965fbcd9d32d4c5bcf4ba4454",
+      "firstSeenBuild": "v359.html"
+    },
+    "vendor/three-0.170.0/three.module.min.js": {
+      "canonicalSha256": "08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7",
+      "firstSeenBuild": "v359.html"
+    }
+  }
+}

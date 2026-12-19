@@ -8,6 +8,7 @@ Latest prior rollback build: [v3.58](https://alftajohan-sys.github.io/juljakten-
 - [AGENTS.md](AGENTS.md): required scope and engineering guardrails for coding assistants.
 - [Project handover](docs/PROJECT-HANDOVER.md): architecture, canonical versions, design, outstanding work and release plan.
 - [Release & deployment workflow](docs/DEPLOYMENT.md): Cloudflare Pages `production` branch workflow, export script, safe caching and rollback.
+- [Cloudflare staging setup & verification](docs/STAGING-SETUP.md): isolated `staging` deployment instructions for Johan and verification checklist.
 - [Acceptance & QA](docs/QA-CHECKLIST.md): manual and automated regression tests.
 - [Antigravity prompt workflow](docs/ANTIGRAVITY-WORKFLOW.md): first-session prompt, change-request template and reporting format.
 - [QA tools](qa/README.md): install development-only dependencies and run the checks.

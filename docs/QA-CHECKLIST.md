@@ -47,6 +47,8 @@ Use screenshots/video of each changed scene and side-by-side last-approved versi
 - [ ] All P0 green with reproducible evidence, P1 accepted or explicitly deferred by owner. No speculative claims of "fully tested."
 - [ ] Review exact live version and deployed commit. Make final public entry and hide debug controls only once authorized. No unapproved launch, prize or sponsor claims.
 - [ ] Verify approved art and permissioned assets, no copied unrelated game assets, no secrets or personal data exposed. No ads or paywalls.
+- [ ] Final release polish: remove the optional external Wikimedia logo fetch (`upload.wikimedia.org/.../Hemkop_logo.svg`) in `minigames/hemkop-varumottagning-v2-quest.js` (keeping its offline-safe embedded wordmark or a local permissioned asset) so zero third-party network calls remain anywhere in the game.
+- [ ] Verify immutable asset registry (`scripts/immutable-asset-registry.json`) and non-circular production gate (`scripts/release-config.json`) pass cleanly before promoting to `production`.
 - [ ] Owner accepts live build, keep rollback URL and stable source version. Send exact game URL, commit, deployment run and observed conclusion.
 
 Use issue severity: P0 game-breaking/release blocker (cannot finish, save loss, unrecoverable crash, collision trap); P1 significant quality/mobile/performance flaw; P2 visual polish; P3 nice-to-have. Report actual repro steps, device/browser/version, expected/observed, screenshots, and whether reproducible. Do not mix several unrelated fixes just because they appeared in one review.
