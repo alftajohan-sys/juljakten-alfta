@@ -268,10 +268,18 @@ function traceJsModule(relPath, referencedFrom) {
     else addRequiredFile(resolvedRel, rel);
   }
 
-  for (const m of src.matchAll(/['"](\.\.?\/[^'"]+\.(?:webp|png|jpg|jpeg|svg|glb|mp3|wav|ogg))['"]/gi)) {
-    const resolved = path.resolve(dir, decodeURIComponent(m[1]));
-    const resolvedRel = toPosix(path.relative(root, resolved));
-    addRequiredFile(resolvedRel, rel);
+  if (!rel.startsWith('intro-v2/')) {
+    for (const m of src.matchAll(/['"](\.\.?\/[^'"]+\.(?:webp|png|jpg|jpeg|svg|glb|mp3|wav|ogg))['"]/gi)) {
+      const resolved = path.resolve(dir, decodeURIComponent(m[1]));
+      const resolvedRel = toPosix(path.relative(root, resolved));
+      addRequiredFile(resolvedRel, rel);
+    }
+  }
+
+  if (rel.startsWith('intro-v2/')) {
+    for (const m of src.matchAll(/['"](\.\/intro-v[12]\/assets\/[^'"]+\.webp)['"]/gi)) {
+      addRequiredFile(toPosix(m[1].replace(/^\.\//, '')), rel);
+    }
   }
 
   if (rel.startsWith('intro-v1/')) {
@@ -324,7 +332,7 @@ if (!sortedFiles.some(f => f.startsWith('vendor/three-') && f.endsWith('.js'))) 
 if (!sortedFiles.some(f => f.startsWith('adventure/quest-'))) {
   fail('No adventure quest module found in discovered runtime files.');
 }
-if (!sortedFiles.some(f => f.startsWith('intro-v1/intro-'))) {
+if (!sortedFiles.some(f => f.startsWith('intro-v1/intro-') || f.startsWith('intro-v2/intro-'))) {
   fail('No intro script found in discovered runtime files.');
 }
 
@@ -332,7 +340,11 @@ if (!sortedFiles.some(f => f.startsWith('intro-v1/intro-'))) {
 const IMMUTABLE_DIR_PREFIXES = [
   'vendor/three-0.170.0/',
   'minigames/assets/flora-v2/',
-  'assets/music-v1/'
+  'assets/music-v1/',
+  'assets/sfx-v1/',
+  'assets/sfx-interflora-v1/',
+  'assets/sfx-school-v1/',
+  'intro-v2/assets/'
 ];
 
 export function isVersionedFilename(relPath) {

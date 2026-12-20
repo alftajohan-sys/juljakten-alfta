@@ -4,20 +4,20 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { root, html } from './release.mjs';
 
-if (!html.includes('rekonomerna-office-v7-quest.js')) {
+if (!/rekonomerna-office-v([7-9]|\d\d)-quest\.js/.test(html)) {
   console.log('SKIP minigame-init-v373.mjs (pre-v3.73 build)');
   process.exit(0);
 }
 
-// 1) Verify v373.html imports the 4 TDZ-fixed modules and wraps all 16 activities in julRecoverActivity
+// 1) Verify build imports the TDZ-fixed modules and wraps all 16 activities in julRecoverActivity
 const fixedRefs = [
-  'minigames/apotek-sort-v5-quest.js',
-  'minigames/rekonomerna-office-v7-quest.js',
-  'minigames/lin-clean-v12-quest.js',
-  'minigames/flora-pixel-v11-quest.js'
+  /minigames\/apotek-sort-v([5-9]|\d\d)-quest\.js/,
+  /minigames\/rekonomerna-office-v([7-9]|\d\d)-quest\.js/,
+  /minigames\/lin-clean-v(1[2-9]|[2-9]\d)-quest\.js/,
+  /minigames\/flora-pixel-v(1[1-9]|[2-9]\d)-quest\.js/
 ];
-for (const ref of fixedRefs) {
-  assert(html.includes(ref), `Expected v373.html to import ${ref}`);
+for (const rx of fixedRefs) {
+  assert(rx.test(html), `Expected ${rx} in build`);
 }
 
 const allIds = ['wash', 'ica', 'ekmans', 'grill', 'pizza', 'school', 'apotek', 'rek', 'lin', 'flora', 'permia', 'napoli', 'sport', 'ok', 'gnutt', 'hem'];
