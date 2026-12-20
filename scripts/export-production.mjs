@@ -331,7 +331,8 @@ if (!sortedFiles.some(f => f.startsWith('intro-v1/intro-'))) {
 // 3. Classify safe cache policies and enforce immutable-asset non-overwrite registry
 const IMMUTABLE_DIR_PREFIXES = [
   'vendor/three-0.170.0/',
-  'minigames/assets/flora-v2/'
+  'minigames/assets/flora-v2/',
+  'assets/music-v1/'
 ];
 
 export function isVersionedFilename(relPath) {

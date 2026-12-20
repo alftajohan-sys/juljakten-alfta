@@ -44,9 +44,9 @@ assert(html.includes('button:not(#musicToggle):not(#julRotateMap):not(.map-entra
 assert(html.includes('body #julStart .jul-film-skip,body #julFinaleCine .fc-skip,body #julVictoryCine .vc-skip{min-height:44px;'), 'Skip buttons must have >=44px touch targets');
 assert(html.includes('body #julVictoryCine .vc-fire{min-height:50px;'), 'SKJUT! button must stay responsive on short landscape screens');
 assert(html.includes('body #julVictoryScreen .vs-btn{min-height:48px}'), 'Victory continue button must have >=48px touch target');
-assert(html.includes('const {MISSION_LIST,createAdventure}=await import(\'./adventure/quest-v12.js\');'), 'v3.72 must import quest-v12.js');
-
-const questSrc = fs.readFileSync(path.join(root, 'adventure', 'quest-v12.js'), 'utf8');
+const questMatch = html.match(/import\('\.\/adventure\/(quest-v\d+\.js)'\)/);
+assert(questMatch && Number(questMatch[1].match(/\d+/)[0]) >= 12, 'v3.72+ must import quest-v12.js or newer');
+const questSrc = fs.readFileSync(path.join(root, 'adventure', questMatch[1]), 'utf8');
 assert(questSrc.includes("const STORAGE='juljakten.adventure.v1';"), 'Adventure save key must remain unchanged');
 assert(!/@media\(max-width:760px\)\{#julAdventure \.qa-tracker\{display:none\}/.test(questSrc), 'Public quest tracker must remain visible on mobile portrait');
 assert(questSrc.includes('@media(max-height:500px) and (min-width:560px){#julAdventure .qa-tracker{'), 'Mobile landscape quest tracker layout required');
