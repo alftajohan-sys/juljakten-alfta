@@ -16,7 +16,14 @@ const planner=createWayfinder({blocked,minX:12-WEST,maxX:W-12,minZ:12-SECRET_NOR
 let time=0;
 for(const m of MISSION_LIST){planner.clear();const [x,z]=m.locations[0];for(let i=0;i<1200;i++){planner.update(start,{id:m.id,x,z,locations:m.locations},time+=20,0);if(!planner.pending)break};assert(planner.path,'No route to '+m.id);console.log('PASS route',m.id)}
 const points=[[1990,-1880],[2010,-2030],[2160,-2230],[2340,-2470],[2525,-2700],[2690,-2840]];
-for(let i=1;i<points.length;i++){let [x,z]=points[i-1],[a,b]=points[i];for(let j=0;j<=100;j++){let t=j/100;assert(!blocked(x+(a-x)*t,z+(b-z)*t),'Secret passage blocked')}}
+const hasDanWall=html.includes('danWallCheck');
+if(hasDanWall){
+ assert(blocked(2495,-2470),'Dan snow wall must block NE passage before rescue');
+ const {blocked:blockedOpen}=new Function('W','H','WEST','NORTH','SECRET_NORTH','Path2D','riverHit','let seed=17;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}'+code+';danRescuedState=true;return {blocked}')(W,H,WEST,NORTH,SECRET_NORTH,Path2D,riverHit);
+ for(let i=1;i<points.length;i++){let [x,z]=points[i-1],[a,b]=points[i];for(let j=0;j<=100;j++){let t=j/100;assert(!blockedOpen(x+(a-x)*t,z+(b-z)*t),'Secret passage blocked after rescue')}}
+}else{
+ for(let i=1;i<points.length;i++){let [x,z]=points[i-1],[a,b]=points[i];for(let j=0;j<=100;j++){let t=j/100;assert(!blocked(x+(a-x)*t,z+(b-z)*t),'Secret passage blocked')}}
+}
 assert(blocked(2700,-3030)&&blocked(3100,-2850)&&blocked(300,-2450),'Snow boundary leak');
 assert(!blocked(1190,867)&&!blocked(1190,890)&&blocked(1190,830)&&blocked(1369,820),'Grillhuset collision wrong');
 for(let z=920;z>=859;z-=2)assert(!blocked(1190,z),'Blocked kiosk approach');
