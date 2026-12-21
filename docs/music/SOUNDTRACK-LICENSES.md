@@ -38,6 +38,11 @@ Alla 15 musikstycken är **helt originalkompositioner** skrivna för Juljakten i
 15. **Hemköp** — *”Morgonleverans i Alfta”* (`hemkop.ogg` / `.mp3`, `midi/hemkop.mid`)
     - D-dur · 122 BPM · 4/4 · 36 takter (~70,8 s) · Piano, bas, akustisk gitarr, vibrafon & lätt percussion
 
+## Huvudmenymusik (godkänd från v3.83)
+16. **Huvudmeny (startskärm)** — *”Morgon över Voxnan”* (`assets/music-v1/menu-theme-a.ogg` / `.mp3`, `midi/menu-theme-a.mid`)
+    - G-dur (brygga: e-moll → C-dur → D7sus) · 116 BPM · 4/4 · 40 takter (82,76 s, sömlös loop) · Celesta, harpa, pizzicato, fagott, tvärflöjt, varma stråkar, cello, diskreta bjällror & lätt percussion
+    - Godkänd av Johan Åslund (alternativ A), byte-identiskt integrerad i `v383.html` via `adventure/menu-music-v1.js`.
+
 ## Lokala verktyg & licenser
 
 | Verktyg / Resurs | Version | Licens | Användning |
