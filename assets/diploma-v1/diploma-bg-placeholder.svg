@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2480" height="1754" viewBox="0 0 2480 1754" role="img" aria-label="Julhjältediplom bakgrund platshållare">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fffdf7"/>
+      <stop offset="52%" stop-color="#faf3e3"/>
+      <stop offset="100%" stop-color="#f2e6cb"/>
+    </linearGradient>
+    <radialGradient id="warmGlow" cx="50%" cy="40%" r="58%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#ecdcb9" stop-opacity="0.08"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#b88a32"/>
+      <stop offset="50%" stop-color="#e5c573"/>
+      <stop offset="100%" stop-color="#a67926"/>
+    </linearGradient>
+  </defs>
+  <!-- Deep winter Nordic frame -->
+  <rect width="2480" height="1754" fill="#17342e"/>
+  <rect x="46" y="46" width="2388" height="1662" rx="22" fill="url(#paper)"/>
+  <rect x="46" y="46" width="2388" height="1662" rx="22" fill="url(#warmGlow)"/>
+  <!-- Double gold ornamental border -->
+  <rect x="86" y="86" width="2308" height="1582" rx="14" fill="none" stroke="url(#gold)" stroke-width="8"/>
+  <rect x="114" y="114" width="2252" height="1526" rx="8" fill="none" stroke="#1e443c" stroke-opacity="0.42" stroke-width="3"/>
+  <!-- Corner star medallions (subtle, no invented landmarks) -->
+  <g fill="#c99c43" fill-opacity="0.88">
+    <path d="M160 132l8 22 23 1-18 14 7 22-20-13-20 13 7-22-18-14 23-1z"/>
+    <path d="M2320 132l8 22 23 1-18 14 7 22-20-13-20 13 7-22-18-14 23-1z"/>
+    <path d="M160 1562l8 22 23 1-18 14 7 22-20-13-20 13 7-22-18-14 23-1z"/>
+    <path d="M2320 1562l8 22 23 1-18 14 7 22-20-13-20 13 7-22-18-14 23-1z"/>
+  </g>
+  <!-- Top subtle winter spruce sprigs & ribbon accent -->
+  <g stroke="#245147" stroke-opacity="0.34" stroke-width="4" fill="none" stroke-linecap="round">
+    <path d="M980 212c90-26 170-26 260-4"/>
+    <path d="M1500 212c-90-26-170-26-260-4"/>
+  </g>
+  <g fill="#c73c43" fill-opacity="0.82">
+    <circle cx="1224" cy="204" r="9"/>
+    <circle cx="1256" cy="204" r="9"/>
+    <circle cx="1240" cy="186" r="9"/>
+  </g>
+  <!-- Gentle ornamental snowflakes in outer corners -->
+  <g fill="#7fa2b4" fill-opacity="0.22">
+    <circle cx="260" cy="260" r="7"/><circle cx="330" cy="190" r="4"/><circle cx="210" cy="360" r="5"/>
+    <circle cx="2220" cy="260" r="7"/><circle cx="2150" cy="190" r="4"/><circle cx="2270" cy="360" r="5"/>
+    <circle cx="260" cy="1480" r="7"/><circle cx="330" cy="1550" r="4"/><circle cx="210" cy="1380" r="5"/>
+    <circle cx="2220" cy="1480" r="7"/><circle cx="2150" cy="1550" r="4"/><circle cx="2270" cy="1380" r="5"/>
+  </g>
+  <!-- Subtle placeholder footer border line -->
+  <line x1="680" y1="1450" x2="1800" y2="1450" stroke="#c59a45" stroke-opacity="0.45" stroke-width="3"/>
+</svg>

@@ -268,7 +268,7 @@ function traceJsModule(relPath, referencedFrom) {
     else addRequiredFile(resolvedRel, rel);
   }
 
-  if (!rel.startsWith('intro-v2/') && !rel.startsWith('adventure/credits-data-')) {
+  if (!rel.startsWith('intro-v2/') && !rel.startsWith('adventure/credits-data-') && !rel.startsWith('adventure/diploma-data-')) {
     for (const m of src.matchAll(/['"](\.\.?\/[^'"]+\.(?:webp|png|jpg|jpeg|svg|glb|mp3|wav|ogg))['"]/gi)) {
       const resolved = path.resolve(dir, decodeURIComponent(m[1]));
       const resolvedRel = toPosix(path.relative(root, resolved));
@@ -276,8 +276,8 @@ function traceJsModule(relPath, referencedFrom) {
     }
   }
 
-  if (rel.startsWith('adventure/credits-data-')) {
-    for (const m of src.matchAll(/['"](\.\/assets\/[^'"]+\.(?:webp|png|jpg|jpeg|svg|mp3|wav|ogg))['"]/gi)) {
+  if (rel.startsWith('adventure/credits-data-') || rel.startsWith('adventure/diploma-data-')) {
+    for (const m of src.matchAll(/['"](\.\/(?:assets|intro-v[12]\/assets)\/[^'"]+\.(?:webp|png|jpg|jpeg|svg|mp3|wav|ogg))['"]/gi)) {
       addRequiredFile(toPosix(m[1].replace(/^\.\//, '')), rel);
     }
   }
@@ -351,6 +351,7 @@ const IMMUTABLE_DIR_PREFIXES = [
   'assets/sfx-interflora-v1/',
   'assets/sfx-school-v1/',
   'assets/credits-v1/',
+  'assets/diploma-v1/',
   'intro-v2/assets/'
 ];
 
