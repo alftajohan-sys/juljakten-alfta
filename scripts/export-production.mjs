@@ -268,11 +268,17 @@ function traceJsModule(relPath, referencedFrom) {
     else addRequiredFile(resolvedRel, rel);
   }
 
-  if (!rel.startsWith('intro-v2/')) {
+  if (!rel.startsWith('intro-v2/') && !rel.startsWith('adventure/credits-data-')) {
     for (const m of src.matchAll(/['"](\.\.?\/[^'"]+\.(?:webp|png|jpg|jpeg|svg|glb|mp3|wav|ogg))['"]/gi)) {
       const resolved = path.resolve(dir, decodeURIComponent(m[1]));
       const resolvedRel = toPosix(path.relative(root, resolved));
       addRequiredFile(resolvedRel, rel);
+    }
+  }
+
+  if (rel.startsWith('adventure/credits-data-')) {
+    for (const m of src.matchAll(/['"](\.\/assets\/[^'"]+\.(?:webp|png|jpg|jpeg|svg|mp3|wav|ogg))['"]/gi)) {
+      addRequiredFile(toPosix(m[1].replace(/^\.\//, '')), rel);
     }
   }
 
@@ -344,6 +350,7 @@ const IMMUTABLE_DIR_PREFIXES = [
   'assets/sfx-v1/',
   'assets/sfx-interflora-v1/',
   'assets/sfx-school-v1/',
+  'assets/credits-v1/',
   'intro-v2/assets/'
 ];
 
