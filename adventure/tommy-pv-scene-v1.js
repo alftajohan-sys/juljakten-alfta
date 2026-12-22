@@ -10,6 +10,38 @@ export const TOMMY_PV_LOC = Object.freeze({
  tommy: Object.freeze({ x: 318, z: -855, r: 14, interactRadius: 72 })
 });
 
+/* Natural, winding cross-country ski trail from the Stånk-Tommy PV incident toward DAN_LOC.
+   First segment swerves irregularly past the PV; middle winds cleanly between Hemköp road,
+   winter-polish spruces, driftBanks[0], and snowBoundary; final point binds to DAN_LOC. */
+export const SKI_TRACK_CURVE_PTS = Object.freeze([
+ Object.freeze([314, -895]),
+ Object.freeze([288, -932]),
+ Object.freeze([358, -966]),
+ Object.freeze([432, -996]),
+ Object.freeze([464, -1042]),
+ Object.freeze([460, -1128]),
+ Object.freeze([408, -1255]),
+ Object.freeze([374, -1410]),
+ Object.freeze([355, -1555]),
+ Object.freeze([408, -1692]),
+ Object.freeze([508, -1815]),
+ Object.freeze([680, -1885]),
+ Object.freeze([940, -1935]),
+ Object.freeze([1240, -1910]),
+ Object.freeze([1560, -1940]),
+ Object.freeze([1860, -1915]),
+ Object.freeze([2095, -1980]),
+ Object.freeze([2275, -2100]),
+ Object.freeze([2395, -2245]),
+ Object.freeze([2462, -2355])
+]);
+
+export function getSkiTrackControlPoints(danLoc = { skisX: 2495, skisZ: -2415 }) {
+ const endX = (danLoc?.skisX ?? 2495) - 4;
+ const endZ = (danLoc?.skisZ ?? -2415) + 8;
+ return [...SKI_TRACK_CURVE_PTS.map(([x, z]) => [x, z]), [endX, endZ]];
+}
+
 export const TOMMY_DIALOGUE_BEFORE = Object.freeze([
  'Va ute o testa PV:n ja, men fick ju sladd!',
  'Nån stolle på skidor som for ditåt över, som va helt ute i vägen!',
@@ -488,6 +520,148 @@ export function createTommyPvScene(T, scene, {
  }
  addTrackRibbon(trackCurves[0], 7.4);
  addTrackRibbon(trackCurves[1], 7.4);
+
+ /* ========== 2B. SUBTLE CROSS-COUNTRY SKI TRACKS -> DAN'S SNOWDRIFT ========== */
+ {
+  const skiPts = getSkiTrackControlPoints(danLoc).map(([x, z]) => new T.Vector3(x, 0.28, z));
+  const skiCurve = new T.CatmullRomCurve3(skiPts, false, 'catmullrom', 0.5);
+  const skiSegs = 260;
+  const grooveWidth = 2.6;
+  const baseHalfSep = 4.0; // ~8 units center-to-center parallel classic ski grooves
+  const trackCol = new T.Color('#8da2b2');
+  const swerveCol = new T.Color('#8297a8');
+
+  // Fresh-snow drift fade windows (returns 0..1 visibility multiplier — natural, never a hard gap)
+  const driftPatches = [
+   { u: 0.25, w: 0.055, min: 0.10 },
+   { u: 0.51, w: 0.065, min: 0.14 },
+   { u: 0.74, w: 0.060, min: 0.12 }
+  ];
+  const snowFadeAt = u => {
+   let a = 1;
+   // Soft start right beside the incident
+   if (u < 0.008) a *= u / 0.008;
+   // Soft natural burial fade right into Dan's snowdrift
+   if (u > 0.96) a *= 0.45 + 0.55 * (1 - (u - 0.96) / 0.04);
+   for (const p of driftPatches) {
+    const d = Math.abs(u - p.u) / p.w;
+    if (d < 1) {
+     const smooth = 0.5 - 0.5 * Math.cos(d * Math.PI);
+     a *= p.min + (1 - p.min) * smooth;
+    }
+   }
+   return a;
+  };
+
+  // Build one continuous static RGBA-vertex-colored ribbon per ski (2 draw calls total)
+  for (const skiSide of [-1, 1]) {
+   const pos = [];
+   const col = [];
+   const idx = [];
+   const cTmp = new T.Color();
+
+   for (let i = 0; i <= skiSegs; i++) {
+    const u = i / skiSegs;
+    const pt = skiCurve.getPoint(u);
+    const tan = skiCurve.getTangent(u);
+    const nl = Math.hypot(tan.x, tan.z) || 1;
+    const ux = -tan.z / nl;
+    const uz = tan.x / nl;
+
+    // Noticeably more irregular/swerving near the Volvo PV incident (u < 0.14)
+    const panic = Math.max(0, 1 - u / 0.15);
+    const panic2 = panic * panic;
+    const jitterLat = panic2 * (Math.sin(u * 175 + skiSide * 1.4) * 3.4 + Math.cos(u * 102) * 2.1);
+    const wedgeSep = panic2 * (u < 0.06 ? 2.8 : 1.3) + Math.sin(u * 42) * 0.45 * panic;
+    const gentleWobble = Math.sin(u * 85 + skiSide * 0.5) * 0.45;
+    const lat = skiSide * (baseHalfSep + wedgeSep) + jitterLat + gentleWobble;
+    const wHalf = (grooveWidth * (1 + panic2 * 0.40)) * 0.5;
+
+    const cx = pt.x + ux * lat;
+    const cz = pt.z + uz * lat;
+    pos.push(cx - ux * wHalf, 0.28, cz - uz * wHalf);
+    pos.push(cx + ux * wHalf, 0.28, cz + uz * wHalf);
+
+    const vis = snowFadeAt(u);
+    cTmp.copy(trackCol).lerp(swerveCol, panic2 * 0.75);
+    const alpha = (0.58 + panic2 * 0.12) * vis;
+    col.push(cTmp.r, cTmp.g, cTmp.b, alpha, cTmp.r, cTmp.g, cTmp.b, alpha);
+
+    if (i < skiSegs) {
+     const k = i * 2;
+     idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
+    }
+   }
+
+   const sg = tGeo(new T.BufferGeometry());
+   sg.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+   sg.setAttribute('color', new T.Float32BufferAttribute(col, 4));
+   sg.setIndex(idx);
+   const sm = tMat(new T.MeshBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    opacity: 1,
+    depthWrite: false,
+    side: T.DoubleSide,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1
+   }));
+   const mesh = new T.Mesh(sg, sm);
+   mesh.name = skiSide < 0 ? 'dan-ski-track-left' : 'dan-ski-track-right';
+   group.add(mesh);
+  }
+
+  // Occasional subtle ski-pole impressions (1 shared InstancedMesh draw call)
+  const poleMatrices = [];
+  const poleDummy = new T.Object3D();
+  let seed = 41099;
+  const prand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  for (let i = 3; i < skiSegs - 4; i += 4) {
+   const u = i / skiSegs;
+   const vis = snowFadeAt(u);
+   if (vis < 0.35 || prand() < 0.22) continue; // skip drifted patches & occasional glides
+   const pt = skiCurve.getPoint(u);
+   const tan = skiCurve.getTangent(u);
+   const nl = Math.hypot(tan.x, tan.z) || 1;
+   const ux = -tan.z / nl;
+   const uz = tan.x / nl;
+   const panic = Math.max(0, 1 - u / 0.14);
+   // Double-poling / erratic pushes near the PV swerve; alternating diagonal stride in the open snow
+   const sides = panic > 0.45 && prand() < 0.6 ? [-1, 1] : [i % 8 < 4 ? -1 : 1];
+   for (const side of sides) {
+    const out = baseHalfSep + 5.8 + prand() * 2.8 + panic * 2.6;
+    const jitterAlong = (prand() - 0.5) * 4.5;
+    poleDummy.position.set(
+     pt.x + ux * side * out + (tan.x / nl) * jitterAlong,
+     0.29,
+     pt.z + uz * side * out + (tan.z / nl) * jitterAlong
+    );
+    poleDummy.rotation.set(-Math.PI / 2, 0, Math.atan2(tan.x, tan.z) + (prand() - 0.5) * 0.4);
+    const sc = (0.85 + prand() * 0.45) * (0.65 + vis * 0.35);
+    poleDummy.scale.set(sc * 1.15, sc * 1.45, 1);
+    poleDummy.updateMatrix();
+    poleMatrices.push(poleDummy.matrix.clone());
+   }
+  }
+  if (poleMatrices.length) {
+   const poleGeo = tGeo(new T.CircleGeometry(1.45, 8));
+   const poleMat = tMat(new T.MeshBasicMaterial({
+    color: '#8ea3b3',
+    transparent: true,
+    opacity: 0.38,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1
+   }));
+   const poleInst = new T.InstancedMesh(poleGeo, poleMat, poleMatrices.length);
+   poleInst.name = 'dan-ski-pole-impressions';
+   for (let i = 0; i < poleMatrices.length; i++) poleInst.setMatrixAt(i, poleMatrices[i]);
+   poleInst.instanceMatrix.needsUpdate = true;
+   group.add(poleInst);
+  }
+ }
 
  /* ========== 3. RECOVERED APPROVED STÅNK-TOMMY (FROM WOXNADALENS BILSERVICE) ========== */
  const tommyRoot = new T.Group();
