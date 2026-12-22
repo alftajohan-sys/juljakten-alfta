@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 220" role="img" aria-label="REKONOMERNA">
+  <!-- Faithful vector reconstruction of the authentic Rekonomerna Alfta wordmark:
+       Tall, tightly condensed slanted white uppercase lettering with the signature upward
+       growth arrow on K and solid upward triangular chevron crossbar on A. -->
+  <g fill="#ffffff" transform="translate(52,0) skewX(-11.5) scale(0.86,1)">
+    <!-- R -->
+    <path fill-rule="evenodd" d="M0,48 H44 C64,48 73,63 73,91 C73,114 65,128 51,134 L75,206 H54 L34,138 H18 V206 H0 Z M18,66 V121 H41 C50,121 55,112 55,93 C55,75 50,66 41,66 Z"/>
+    <!-- E -->
+    <path d="M92,48 H155 V66 H110 V116 H149 V134 H110 V188 H156 V206 H92 Z"/>
+    <!-- K with signature bold upward arrow rising above cap height -->
+    <path d="M174,48 H192 V124 L247,42 L231,33 L274,8 L272,58 L257,49 L219,107 L258,206 H237 L207,124 L192,147 V206 H174 Z"/>
+    <!-- O -->
+    <path fill-rule="evenodd" d="M316,46 C341,46 355,63 355,95 V159 C355,191 341,208 316,208 C291,208 277,191 277,159 V95 C277,63 291,46 316,46 Z M316,64 C301,64 295,75 295,96 V158 C295,179 301,190 316,190 C331,190 337,179 337,158 V96 C337,75 331,64 316,64 Z"/>
+    <!-- N -->
+    <path d="M376,48 H396 L435,160 V48 H453 V206 H434 L394,91 V206 H376 Z"/>
+    <!-- O -->
+    <path fill-rule="evenodd" d="M512,46 C537,46 551,63 551,95 V159 C551,191 537,208 512,208 C487,208 473,191 473,159 V95 C473,63 487,46 512,46 Z M512,64 C497,64 491,75 491,96 V158 C491,179 497,190 512,190 C527,190 533,179 533,158 V96 C533,75 527,64 512,64 Z"/>
+    <!-- M -->
+    <path d="M572,48 H596 L623,155 L650,48 H674 V206 H656 V91 L631,187 H615 L590,91 V206 H572 Z"/>
+    <!-- E -->
+    <path d="M696,48 H759 V66 H714 V116 H753 V134 H714 V188 H760 V206 H696 Z"/>
+    <!-- R -->
+    <path fill-rule="evenodd" d="M778,48 H822 C842,48 851,63 851,91 C851,114 843,128 829,134 L853,206 H832 L812,138 H796 V206 H778 Z M796,66 V121 H819 C828,121 833,112 833,93 C833,75 828,66 819,66 Z"/>
+    <!-- N -->
+    <path d="M871,48 H891 L930,160 V48 H948 V206 H929 L889,91 V206 H871 Z"/>
+    <!-- A with clean straight legs and signature solid upward triangular crossbar -->
+    <path d="M960,206 L996,48 H1016 L1052,206 H1032 L1006,80 L980,206 Z"/>
+    <polygon points="1006,140 1025,174 987,174"/>
+  </g>
+</svg>
