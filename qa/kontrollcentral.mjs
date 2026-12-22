@@ -141,6 +141,7 @@ function makeEnv(nowMs = DEC24_STOCKHOLM_MS, overrides = {}) {
   return {
     DB: db,
     ALLOWED_ORIGINS: 'https://juljakten-alfta.pages.dev',
+    TELEMETRY_ENABLED: 'true',
     CF_ACCESS_TEAM_DOMAIN: TEAM_DOMAIN,
     CF_ACCESS_AUD: AUD,
     ALLOWED_ADMIN_EMAILS: JOHAN_EMAIL,
@@ -249,6 +250,26 @@ async function ingest(payload, {
   assert.equal(piiRes.status, 400);
   const badOrigin = await ingest({ event: 'start', profileId: 'prof_aaaaaaaaaaaa', startId: 'start_aaaaaaaaaaaa' }, { origin: 'https://evil.example' });
   assert.equal(badOrigin.status, 403);
+  // Fail-closed ALLOWED_ORIGINS checks: empty list, wildcard, or missing Origin must ALL return 403!
+  const emptyAllowed = await ingest({ event: 'start', profileId: 'prof_aaaaaaaaaaaa', startId: 'start_aaaaaaaaaaaa' }, { envOverrides: { ALLOWED_ORIGINS: '' } });
+  assert.equal(emptyAllowed.status, 403, 'Empty ALLOWED_ORIGINS must fail closed with 403');
+  const wildAllowed = await ingest({ event: 'start', profileId: 'prof_aaaaaaaaaaaa', startId: 'start_aaaaaaaaaaaa' }, { envOverrides: { ALLOWED_ORIGINS: '*' } });
+  assert.equal(wildAllowed.status, 403, 'Wildcard ALLOWED_ORIGINS must fail closed with 403');
+  const noOriginReq = new Request('https://kontrollcentral.test/api/ingest/event', {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=UTF-8', 'CF-Connecting-IP': '203.0.113.10' },
+    body: JSON.stringify({ event: 'start', profileId: 'prof_aaaaaaaaaaaa', startId: 'start_aaaaaaaaaaaa' }),
+  });
+  assert.equal((await worker.fetch(noOriginReq, makeEnv())).status, 403, 'Missing Origin header must fail closed with 403');
+  // Explicit server-side kill-switch: TELEMETRY_ENABLED=false or unset returns 202 accepted:false with ZERO D1 writes!
+  const disabledRes = await ingest({ event: 'start', profileId: 'prof_disabled_0001', startId: 'start_disabled_0001' }, { envOverrides: { TELEMETRY_ENABLED: 'false' } });
+  assert.equal(disabledRes.status, 202);
+  const disabledBody = await disabledRes.json();
+  assert.equal(disabledBody.accepted, false);
+  assert.equal(disabledBody.reason, 'telemetry_disabled');
+  const unsetRes = await ingest({ event: 'start', profileId: 'prof_disabled_0002', startId: 'start_disabled_0002' }, { envOverrides: { TELEMETRY_ENABLED: '' } });
+  assert.equal((await unsetRes.json()).accepted, false);
+  assert.equal(db.sqlite.prepare(`SELECT COUNT(*) AS c FROM profiles WHERE profile_id LIKE 'prof_disabled_%'`).get().c, 0, 'Disabled telemetry must write ZERO D1 rows');
 
   const p1 = 'prof_111111111111';
   const p2 = 'prof_222222222222';

@@ -78,7 +78,11 @@ function parseAllowedOrigins(env) {
   return String(env?.ALLOWED_ORIGINS || '')
     .split(',')
     .map((s) => s.trim())
-    .filter(Boolean);
+    .filter((s) => Boolean(s) && s !== '*' && /^https?:\/\//i.test(s));
+}
+
+function isTelemetryEnabled(env) {
+  return String(env?.TELEMETRY_ENABLED || '').trim().toLowerCase() === 'true';
 }
 
 function corsHeaders(request, env) {
@@ -90,7 +94,7 @@ function corsHeaders(request, env) {
     'Access-Control-Allow-Headers': 'Content-Type',
     'Access-Control-Max-Age': '86400',
   };
-  if (origin && (allowed.includes(origin) || allowed.includes('*'))) {
+  if (origin && allowed.includes(origin)) {
     h['Access-Control-Allow-Origin'] = origin;
   }
   return h;
@@ -148,17 +152,30 @@ function validateIngestPayload(data) {
 
 async function handleIngest(request, env) {
   const ch = corsHeaders(request, env);
+  const origin = request.headers.get('origin') || '';
+  const allowed = parseAllowedOrigins(env);
+  const originAuthorized = Boolean(origin && allowed.length > 0 && allowed.includes(origin));
+
   if (request.method === 'OPTIONS') {
+    if (!originAuthorized) {
+      return jsonRes({ ok: false, error: 'Otillåten källa (Origin).' }, 403, ch);
+    }
     return new Response(null, { status: 204, headers: ch });
   }
   if (request.method !== 'POST') {
     return jsonRes({ ok: false, error: 'Endast POST tillåts.' }, 405, ch);
   }
 
-  const origin = request.headers.get('origin') || '';
-  const allowed = parseAllowedOrigins(env);
-  if (origin && allowed.length > 0 && !allowed.includes('*') && !allowed.includes(origin)) {
+  // Fail-closed origin check (empty ALLOWED_ORIGINS, wildcards, or missing/unlisted Origin are all rejected).
+  // Note: Origin/CORS is an abuse barrier only, NOT authentication; strict validation, PII rejection,
+  // rate limiting, and event-window enforcement still apply to every request.
+  if (!originAuthorized) {
     return jsonRes({ ok: false, error: 'Otillåten källa (Origin).' }, 403, ch);
+  }
+
+  // Explicit server-side telemetry enable/disable kill-switch (defaults to disabled -> zero D1 writes).
+  if (!isTelemetryEnabled(env)) {
+    return jsonRes({ ok: true, accepted: false, reason: 'telemetry_disabled' }, 202, ch);
   }
 
   const now = nowOf(env);
