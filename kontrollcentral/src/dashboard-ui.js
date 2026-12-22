@@ -259,9 +259,10 @@ ${previewMode ? `<div class="kc-synthetic-banner" role="status"><span>Syntetisk 
     <div class="kc-controls">
       <select id="kcAutoRefresh" class="kc-select" aria-label="Automatisk uppdatering">
         <option value="0">Auto-uppdatering: Av</option>
-        <option value="60000">Varje minut</option>
-        <option value="120000" selected>Varannan minut (rek.)</option>
+        <option value="120000">Varannan minut</option>
         <option value="300000">Var 5:e minut</option>
+        <option value="600000" selected>Var 10:e minut (rek.)</option>
+        <option value="900000">Var 15:e minut</option>
       </select>
       <button type="button" class="kc-btn" id="kcRefreshBtn">↻ Uppdatera nu</button>
       <button type="button" class="kc-btn kc-btn-gold" id="kcExportBtn">⬇ Exportera CSV</button>
@@ -428,6 +429,7 @@ ${previewMode ? `<div class="kc-synthetic-banner" role="status"><span>Syntetisk 
   const PREVIEW_MODE = ${previewMode ? 'true' : 'false'};
   let state = ${bootstrapJson};
   let refreshTimer = null;
+  let lastLoadedAt = 0;
 
   const $ = (id) => document.getElementById(id);
   const fmt = (n) => Number(n || 0).toLocaleString('sv-SE');
@@ -551,6 +553,7 @@ ${previewMode ? `<div class="kc-synthetic-banner" role="status"><span>Syntetisk 
       state.updatedAtLabel = nowStr;
       recalcSyntheticPrizes();
       render(state);
+      lastLoadedAt = Date.now();
       return;
     }
     try {
@@ -558,6 +561,7 @@ ${previewMode ? `<div class="kc-synthetic-banner" role="status"><span>Syntetisk 
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
       render(data);
+      lastLoadedAt = Date.now();
     } catch (err) {
       toast('Kunde inte hämta statistik: ' + err.message, true);
     }
@@ -741,12 +745,34 @@ ${previewMode ? `<div class="kc-synthetic-banner" role="status"><span>Syntetisk 
     toast(PREVIEW_MODE ? 'Uppdaterade förhandsvisningens tidsstämpel.' : 'Statistik uppdaterad.');
   });
 
-  function setupAutoRefresh() {
+  function clearRefreshTimer() {
     if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; }
+  }
+
+  function setupAutoRefresh() {
+    clearRefreshTimer();
     const ms = Number($('kcAutoRefresh').value || 0);
-    if (ms > 0) refreshTimer = setInterval(loadSummary, ms);
+    if (ms <= 0 || document.visibilityState === 'hidden') return;
+    refreshTimer = setInterval(() => {
+      if (document.visibilityState === 'hidden') {
+        clearRefreshTimer();
+        return;
+      }
+      loadSummary();
+    }, ms);
   }
   $('kcAutoRefresh').addEventListener('change', setupAutoRefresh);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      clearRefreshTimer();
+      return;
+    }
+    const ms = Number($('kcAutoRefresh').value || 0);
+    if (ms > 0 && lastLoadedAt > 0 && (Date.now() - lastLoadedAt) >= ms) {
+      loadSummary();
+    }
+    setupAutoRefresh();
+  });
 
   loadSummary();
   setupAutoRefresh();

@@ -1,6 +1,6 @@
 # Juljaktens Kontrollcentral — Production-Hardened Cloudflare Workers, D1 & Access Setup Guide
 
-> **Activation gate:** Public production telemetry is **disabled** (`endpoint: null`) in `v396.html`. Do **not** deploy the Worker, activate live tracking, or deploy the final Christmas Eve game until Johan explicitly approves.
+> **Activation gate:** Public production telemetry is **disabled** (`endpoint: null`) in `v397.html`. Do **not** deploy the Worker, activate live tracking, or deploy the final Christmas Eve game until Johan explicitly approves.
 
 ## 1. Architecture & Production-Readiness Guarantees
 
@@ -51,24 +51,24 @@ Every event table uses `WITHOUT ROWID` and **zero redundant secondary indexes** 
 
 *(Browser preflight note: Using `Content-Type: text/plain;charset=UTF-8` eliminates ~2,000–6,000 `OPTIONS` preflight Worker requests/day that `application/json` would otherwise trigger across browsers.)*
 
-### Dashboard Read Accounting (API Refresh Frequency & 60s Server Cache)
+### Dashboard Read Accounting (API Refresh Frequency, Hidden-Tab Pause & 60s Server Cache)
 
 Each uncached `GET /api/admin/summary` scans the 5-day source tables (for 2,000 Christmas Eve profiles: ~2,000 `profiles` + ~2,500 `daily_active_profiles` + ~2,400 `game_starts` + ~22,000 `minigame_completions` + ~1,600 `diploma_reports` + ~20 `prize_pledges` ≈ **~30,500 D1 rows read per uncached refresh**).
 - The Worker caches the summary in memory for **60 seconds** (invalidated immediately on prize/settings edits and bypassed only on manual `Uppdatera nu`).
-- Default auto-refresh is **2 minutes (`120s`, recommended)**; options are `Av`, `1 min`, `2 min`, `5 min`.
+- Default auto-refresh is **10 minutes (`600s`, recommended)** and **automatically pauses whenever the Kontrollcentral tab is hidden** (`visibilitychange`), resuming cleanly when the tab becomes visible again. Options are `Av`, `2 min`, `5 min`, `10 min (rek.)`, `15 min`.
 
 ### Scenario Capacity Matrix vs. Cloudflare Free Tier
 
-| Scenario | Worker Requests | Indexed D1 Rows Written | D1 Rows Read (Dashboard @ 2-min refresh) | Free Tier Status |
+| Scenario | Worker Requests | Indexed D1 Rows Written | D1 Rows Read (Dashboard @ 10-min refresh, paused when hidden) | Free Tier Status |
 |---|---:|---:|---:|---|
-| **400 concurrent players (1-hour peak)** | ~9,500 req/hr (~2.6 req/s, 0 OPTIONS) | ~18,500 writes/hr | ~30 refreshes × ~12k rows = ~360k reads/hr | **Well inside Free Tier** (9.5% req, 18.5% writes, 7.2% reads) |
-| **Christmas Eve — 1,000 profiles** (600 full + 400 partial, 4h dashboard open) | ~16,400 req/day | ~33,000 writes/day | ~120 refreshes × ~15k = ~1.8M reads/day | **Comfortable on Free Tier** (16% req, 33% writes, 36% reads) |
-| **Christmas Eve burst — 2,000 profiles** (1,200 full + 800 partial, 4h dashboard open) | ~32,800 req/day | ~66,000 writes/day | ~120 refreshes × ~30.5k = ~3.66M reads/day | **Fits Free Tier** (33% req, 66% writes, 73% reads) |
-| **Christmas Eve burst — 2,000 profiles + 12h continuous 2-min dashboard polling** | ~33,200 req/day | ~66,000 writes/day | ~360 refreshes × ~30.5k = **~11.0M reads/day** | **Exceeds 5M Free read cap!** Use 5-min refresh (~4.4M) OR upgrade to **Workers Paid ($5 for December)** |
+| **400 concurrent players (1-hour peak)** | ~9,500 req/hr (~2.6 req/s, 0 OPTIONS) | ~18,500 writes/hr | 6 refreshes × ~12k rows = ~72k reads/hr | **Well inside Free Tier** (9.5% req, 18.5% writes, 1.4% reads) |
+| **Christmas Eve — 1,000 profiles** (600 full + 400 partial, 8h visible tab) | ~16,400 req/day | ~33,000 writes/day | 48 refreshes × ~15k = ~720k reads/day | **Well inside Free Tier** (16% req, 33% writes, 14% reads) |
+| **Christmas Eve burst — 2,000 profiles** (1,200 full + 800 partial, 12h visible tab) | ~32,800 req/day | ~66,000 writes/day | 72 refreshes × ~30.5k = **~2.20M reads/day** | **Fits Free Tier cleanly** (33% req, 66% writes, 44% reads) |
+| **Viral spike — 3,000+ profiles** or 12h at 2-min refresh | ~49,000 req/day | ~99,000+ writes/day | ~11.0M reads/day at 2-min polling | Upgrade to **Workers Paid ($5 for December)** for 50M writes / 25B reads |
 
 > **Practical recommendation for Johan:**
-> - For 400 concurrent players and up to ~2,000 Christmas Eve players with periodic dashboard checks (or 5-min auto-refresh), **Cloudflare Free ($0)** handles the load cleanly.
-> - If Johan wants to keep Kontrollcentral open all day on Dec 24–28 at 1–2 min refresh (or expects viral traffic >2,500 daily players), enabling **Workers Paid ($5 for December only)** raises D1 limits to **25 billion reads/mo** and **50 million writes/mo** — completely eliminating any risk of hitting a daily Free cap.
+> - With the **10-minute default auto-refresh + hidden-tab pause**, even a **2,000-player Christmas Eve burst with Kontrollcentral open visibly for 12 hours** stays comfortably inside **Cloudflare Free ($0)** (33% requests, 66% indexed writes, 44% reads).
+> - If viral traffic approaches 2,500–3,000+ players in a single day or Johan prefers rapid 2-minute polling all day, enabling **Workers Paid ($5 for December only)** raises D1 limits to **25 billion reads/mo** and **50 million writes/mo** — eliminating any risk of hitting a daily Free cap.
 > - Regardless of plan, if any quota error ever occurs, the game client drops telemetry silently after bounded retries with **zero impact on gameplay or diplomas**.
 
 ---

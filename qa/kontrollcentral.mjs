@@ -442,4 +442,20 @@ async function ingest(payload, {
   console.log('PASS telemetry-v2 ack-gated persistence, bounded retries with stable IDs, text/plain preflight-free POST, and zero PII');
 }
 
+// 8. Dashboard 10-minute default refresh + hidden-tab pause + v397 integration gate checks
+{
+  const previewHtml = fs.readFileSync(path.join(root, 'kontrollcentral', 'preview.html'), 'utf8');
+  assert.match(previewHtml, /<option value="600000" selected>/, 'Default auto-refresh must be 10 minutes (600000 ms)');
+  assert.match(previewHtml, /visibilitychange/, 'Dashboard must listen to visibilitychange to pause hidden-tab polling');
+  assert.match(previewHtml, /document\.visibilityState === 'hidden'[\s\S]*clearRefreshTimer\(\)/, 'Hidden tab must clear refresh timer');
+  assert.doesNotMatch(previewHtml, /<option value="(?:60000|120000|300000)" selected>/, 'No shorter refresh option should be selected by default');
+
+  const v397Html = fs.readFileSync(path.join(root, 'v397.html'), 'utf8');
+  assert.match(v397Html, /import\('\.\/minigames\/lin-clean-v17-quest\.js'\)/, 'v397.html must import optimized lin-clean-v17-quest.js');
+  assert.doesNotMatch(v397Html, /lin-clean-v16-quest\.js/, 'v397.html must not reference legacy lin-clean-v16-quest.js');
+  assert.match(v397Html, /import\('\.\/adventure\/telemetry-v2\.js'\)/, 'v397.html must import hardened telemetry-v2.js');
+  assert.match(v397Html, /const endpoint=window\.__JUL_TELEMETRY_ENDPOINT__\|\|null;/, 'v397.html must keep production telemetry endpoint gated to null');
+  console.log('PASS Dashboard 10-min default refresh, hidden-tab pause, and v397 combined integration checks');
+}
+
 console.log('ALL PRODUCTION-READINESS KONTROLLCENTRAL TESTS PASSED OK');

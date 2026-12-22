@@ -184,9 +184,10 @@ table.kc-table tbody tr:hover{background:rgba(255,255,255,.03)}
     <div class="kc-controls">
       <select id="kcAutoRefresh" class="kc-select" aria-label="Automatisk uppdatering">
         <option value="0">Auto-uppdatering: Av</option>
-        <option value="60000">Varje minut</option>
-        <option value="120000" selected>Varannan minut (rek.)</option>
+        <option value="120000">Varannan minut</option>
         <option value="300000">Var 5:e minut</option>
+        <option value="600000" selected>Var 10:e minut (rek.)</option>
+        <option value="900000">Var 15:e minut</option>
       </select>
       <button type="button" class="kc-btn" id="kcRefreshBtn">↻ Uppdatera nu</button>
       <button type="button" class="kc-btn kc-btn-gold" id="kcExportBtn">⬇ Exportera CSV</button>
@@ -351,8 +352,9 @@ table.kc-table tbody tr:hover{background:rgba(255,255,255,.03)}
 <script>
 (() => {
   const PREVIEW_MODE = true;
-  let state = {"mode":"synthetic","timezone":"Europe/Stockholm","reportingPeriod":{"start":"2026-12-24","end":"2026-12-28","currentDayKey":"2026-12-24","active":true},"updatedAtIso":"2026-12-22T13:20:14.220Z","updatedAtLabel":"2026-12-22 14:20:14 (CET)","kpis":{"activeSessions15m":47,"uniqueProfiles":986,"totalStarts":1263,"completedGames":663,"reportedDiplomas":861,"completionRatePct":67.2},"daily":[{"dayKey":"2026-12-24","label":"24 dec (Julafton)","shortLabel":"24 dec","newProfiles":486,"activeProfiles":486,"gameStarts":612,"completedGames":318,"diplomasReported":412},{"dayKey":"2026-12-25","label":"25 dec (Juldagen)","shortLabel":"25 dec","newProfiles":238,"activeProfiles":342,"gameStarts":310,"completedGames":164,"diplomasReported":215},{"dayKey":"2026-12-26","label":"26 dec (Annandag jul)","shortLabel":"26 dec","newProfiles":142,"activeProfiles":229,"gameStarts":184,"completedGames":98,"diplomasReported":129},{"dayKey":"2026-12-27","label":"27 dec","shortLabel":"27 dec","newProfiles":79,"activeProfiles":131,"gameStarts":102,"completedGames":54,"diplomasReported":68},{"dayKey":"2026-12-28","label":"28 dec","shortLabel":"28 dec","newProfiles":41,"activeProfiles":74,"gameStarts":55,"completedGames":29,"diplomasReported":37}],"minigames":[{"id":"ica","name":"ICA Alftahallen","completions":884},{"id":"ekmans","name":"Ekmans Hem & Färg","completions":842},{"id":"apotek","name":"Apoteket","completions":796},{"id":"rek","name":"Rekonomerna","completions":771},{"id":"school","name":"Alftaskolan","completions":825},{"id":"grill","name":"Grillhuset","completions":788},{"id":"pizza","name":"Alfta Restaurang & Pizzeria","completions":754},{"id":"napoli","name":"Pizzeria Napoli","completions":762},{"id":"lin","name":"Linbageriet","completions":792},{"id":"flora","name":"Interflora","completions":814},{"id":"hem","name":"Hemköp","completions":749},{"id":"ok","name":"OKQ8","completions":731},{"id":"wash","name":"Woxnadalens Bilservice","completions":805},{"id":"permia","name":"Permia Inredningar","completions":744},{"id":"sport","name":"Alfta Sporthall","completions":778},{"id":"gnutt","name":"Bobo & Gnuttarna","completions":819}],"prizes":{"reportedDiplomas":861,"totalConfirmedGifts":900,"reservePct":15,"estimatedRequired":991,"remainingNeeded":91,"surplus":0,"coveragePct":91,"pledges":[{"id":"syn-1","companyName":"ICA Alftahallen (Exempel)","giftType":"Julgodispåse","confirmedQty":300,"notes":"Exempelpost — hämtas i butiken 27–30 dec","createdAt":1797945614220,"updatedAt":1797945614220},{"id":"syn-2","companyName":"Linbageriet (Exempel)","giftType":"Lussekatt & varm choklad-kupong","confirmedQty":250,"notes":"Exempelpost — gäller barn med diplom","createdAt":1797945614220,"updatedAt":1797945614220},{"id":"syn-3","companyName":"Ekmans Hem & Färg (Exempel)","giftType":"Liten julöverraskning","confirmedQty":200,"notes":"Exempelpost — bekräftad via telefon","createdAt":1797945614220,"updatedAt":1797945614220},{"id":"syn-4","companyName":"OKQ8 Alfta (Exempel)","giftType":"Reflex & julfika","confirmedQty":150,"notes":"Exempelpost — kan ev. utökas vid behov","createdAt":1797945614220,"updatedAt":1797945614220}]}};
+  let state = {"mode":"synthetic","timezone":"Europe/Stockholm","reportingPeriod":{"start":"2026-12-24","end":"2026-12-28","currentDayKey":"2026-12-24","active":true},"updatedAtIso":"2026-12-22T13:43:55.793Z","updatedAtLabel":"2026-12-22 14:43:55 (CET)","kpis":{"activeSessions15m":47,"uniqueProfiles":986,"totalStarts":1263,"completedGames":663,"reportedDiplomas":861,"completionRatePct":67.2},"daily":[{"dayKey":"2026-12-24","label":"24 dec (Julafton)","shortLabel":"24 dec","newProfiles":486,"activeProfiles":486,"gameStarts":612,"completedGames":318,"diplomasReported":412},{"dayKey":"2026-12-25","label":"25 dec (Juldagen)","shortLabel":"25 dec","newProfiles":238,"activeProfiles":342,"gameStarts":310,"completedGames":164,"diplomasReported":215},{"dayKey":"2026-12-26","label":"26 dec (Annandag jul)","shortLabel":"26 dec","newProfiles":142,"activeProfiles":229,"gameStarts":184,"completedGames":98,"diplomasReported":129},{"dayKey":"2026-12-27","label":"27 dec","shortLabel":"27 dec","newProfiles":79,"activeProfiles":131,"gameStarts":102,"completedGames":54,"diplomasReported":68},{"dayKey":"2026-12-28","label":"28 dec","shortLabel":"28 dec","newProfiles":41,"activeProfiles":74,"gameStarts":55,"completedGames":29,"diplomasReported":37}],"minigames":[{"id":"ica","name":"ICA Alftahallen","completions":884},{"id":"ekmans","name":"Ekmans Hem & Färg","completions":842},{"id":"apotek","name":"Apoteket","completions":796},{"id":"rek","name":"Rekonomerna","completions":771},{"id":"school","name":"Alftaskolan","completions":825},{"id":"grill","name":"Grillhuset","completions":788},{"id":"pizza","name":"Alfta Restaurang & Pizzeria","completions":754},{"id":"napoli","name":"Pizzeria Napoli","completions":762},{"id":"lin","name":"Linbageriet","completions":792},{"id":"flora","name":"Interflora","completions":814},{"id":"hem","name":"Hemköp","completions":749},{"id":"ok","name":"OKQ8","completions":731},{"id":"wash","name":"Woxnadalens Bilservice","completions":805},{"id":"permia","name":"Permia Inredningar","completions":744},{"id":"sport","name":"Alfta Sporthall","completions":778},{"id":"gnutt","name":"Bobo & Gnuttarna","completions":819}],"prizes":{"reportedDiplomas":861,"totalConfirmedGifts":900,"reservePct":15,"estimatedRequired":991,"remainingNeeded":91,"surplus":0,"coveragePct":91,"pledges":[{"id":"syn-1","companyName":"ICA Alftahallen (Exempel)","giftType":"Julgodispåse","confirmedQty":300,"notes":"Exempelpost — hämtas i butiken 27–30 dec","createdAt":1797947035793,"updatedAt":1797947035793},{"id":"syn-2","companyName":"Linbageriet (Exempel)","giftType":"Lussekatt & varm choklad-kupong","confirmedQty":250,"notes":"Exempelpost — gäller barn med diplom","createdAt":1797947035793,"updatedAt":1797947035793},{"id":"syn-3","companyName":"Ekmans Hem & Färg (Exempel)","giftType":"Liten julöverraskning","confirmedQty":200,"notes":"Exempelpost — bekräftad via telefon","createdAt":1797947035793,"updatedAt":1797947035793},{"id":"syn-4","companyName":"OKQ8 Alfta (Exempel)","giftType":"Reflex & julfika","confirmedQty":150,"notes":"Exempelpost — kan ev. utökas vid behov","createdAt":1797947035793,"updatedAt":1797947035793}]}};
   let refreshTimer = null;
+  let lastLoadedAt = 0;
 
   const $ = (id) => document.getElementById(id);
   const fmt = (n) => Number(n || 0).toLocaleString('sv-SE');
@@ -476,6 +478,7 @@ table.kc-table tbody tr:hover{background:rgba(255,255,255,.03)}
       state.updatedAtLabel = nowStr;
       recalcSyntheticPrizes();
       render(state);
+      lastLoadedAt = Date.now();
       return;
     }
     try {
@@ -483,6 +486,7 @@ table.kc-table tbody tr:hover{background:rgba(255,255,255,.03)}
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
       render(data);
+      lastLoadedAt = Date.now();
     } catch (err) {
       toast('Kunde inte hämta statistik: ' + err.message, true);
     }
@@ -666,12 +670,34 @@ table.kc-table tbody tr:hover{background:rgba(255,255,255,.03)}
     toast(PREVIEW_MODE ? 'Uppdaterade förhandsvisningens tidsstämpel.' : 'Statistik uppdaterad.');
   });
 
-  function setupAutoRefresh() {
+  function clearRefreshTimer() {
     if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; }
+  }
+
+  function setupAutoRefresh() {
+    clearRefreshTimer();
     const ms = Number($('kcAutoRefresh').value || 0);
-    if (ms > 0) refreshTimer = setInterval(loadSummary, ms);
+    if (ms <= 0 || document.visibilityState === 'hidden') return;
+    refreshTimer = setInterval(() => {
+      if (document.visibilityState === 'hidden') {
+        clearRefreshTimer();
+        return;
+      }
+      loadSummary();
+    }, ms);
   }
   $('kcAutoRefresh').addEventListener('change', setupAutoRefresh);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      clearRefreshTimer();
+      return;
+    }
+    const ms = Number($('kcAutoRefresh').value || 0);
+    if (ms > 0 && lastLoadedAt > 0 && (Date.now() - lastLoadedAt) >= ms) {
+      loadSummary();
+    }
+    setupAutoRefresh();
+  });
 
   loadSummary();
   setupAutoRefresh();
