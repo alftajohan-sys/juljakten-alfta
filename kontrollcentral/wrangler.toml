@@ -1,0 +1,27 @@
+# Juljaktens Kontrollcentral — Cloudflare Worker & D1 Configuration
+# IMPORTANT: Do NOT deploy or activate public production telemetry until Johan approves!
+# Replace placeholder values below before deploying with `npx wrangler deploy`.
+
+name = "juljakten-kontrollcentral"
+main = "src/worker.js"
+compatibility_date = "2025-11-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "juljakten-kontrollcentral-db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[vars]
+# Strict CORS allowlist for public telemetry ingestion (POST /api/ingest/event).
+# Set to your permanent public Cloudflare Pages origin once approved for Christmas Eve:
+ALLOWED_ORIGINS = "https://juljakten-alfta.pages.dev"
+
+# Cloudflare Zero Trust Access verification (REQUIRED for /, /api/admin/*).
+# Dashboard and admin API fail closed (401/403) if these are missing!
+CF_ACCESS_TEAM_DOMAIN = "REPLACE_WITH_YOUR_TEAM.cloudflareaccess.com"
+CF_ACCESS_AUD = "REPLACE_WITH_YOUR_ACCESS_APP_AUD_TAG"
+ALLOWED_ADMIN_EMAILS = "REPLACE_WITH_JOHAN_EMAIL"
+
+# Keep false in all deployed environments! Only true in automated loopback unit tests.
+DEV_BYPASS_ACCESS = "false"
