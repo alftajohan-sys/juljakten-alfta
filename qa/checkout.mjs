@@ -4,23 +4,31 @@ import {createRequire} from 'node:module'; const {createCanvas}=createRequire(im
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 class Element{
- constructor(tag='div'){this.tagName=tag.toUpperCase();this.style={setProperty(n,v){this[n]=v}};this.classList={add(){},remove(){}};this.children=[];this.els=new Map();this.clientWidth=1000;this.clientHeight=700;this.listeners={};this.textContent='';if(tag==='canvas')this.cv=createCanvas(1,1)}
+ constructor(tag='div'){this.tagName=tag.toUpperCase();this.style={setProperty(n,v){this[n]=v}};this.classList={add(){},remove(){},toggle(){},contains(){return false}};this.children=[];this.els=new Map();this.clientWidth=1000;this.clientHeight=700;this.listeners={};this.textContent='';this.dataset={};if(tag==='canvas')this.cv=createCanvas(1,1)}
+ setAttribute(){}
+ getAttribute(){return null}
+ removeAttribute(){}
+ closest(){return null}
  set width(v){if(this.cv)this.cv.width=v}get width(){return this.cv?.width}
  set height(v){if(this.cv)this.cv.height=v}get height(){return this.cv?.height}
  getContext(...a){return this.cv.getContext(...a)}
  querySelector(s){if(!this.els.has(s))this.els.set(s,new Element());return this.els.get(s)}
  querySelectorAll(s){return [this.querySelector(s)]}
  append(...xs){for(let x of xs){this.children.push(x);x.parentElement=this}}
+ prepend(...xs){for(let x of xs.reverse()){this.children.unshift(x);x.parentElement=this}}
+ appendChild(x){this.append(x);return x}
+ get parentNode(){return this.parentElement||body}
+ insertBefore(x){this.append(x);return x}
  remove(){if(this.parentElement)this.parentElement.children=this.parentElement.children.filter(x=>x!==this)}
  addEventListener(k,f){this.listeners[k]=f}removeEventListener(k){delete this.listeners[k]}
  getBoundingClientRect(){return {left:0,top:0,width:globalThis.innerWidth,height:globalThis.innerHeight}}
  setPointerCapture(){}
 }
-const body=new Element('body'),dom=new Element('canvas');body.append(dom);
-globalThis.document={body,createElement:t=>new Element(t)};
+const body=new Element('body'),head=new Element('head'),dom=new Element('canvas');body.append(dom);
+globalThis.document={body,head,documentElement:new Element('html'),getElementById:()=>null,createElement:t=>new Element(t),addEventListener(){},removeEventListener(){}};
 let clock=0;globalThis.performance={now:()=>clock};globalThis.innerWidth=process.argv[2]==='desktop'?1280:390;globalThis.innerHeight=process.argv[2]==='desktop'?720:844;globalThis.devicePixelRatio=1;
 globalThis.requestAnimationFrame=()=>1;globalThis.cancelAnimationFrame=()=>{};globalThis.localStorage={setItem(){}};
-globalThis.Image=class {set src(v){this.width=1536;this.height=1024;this.onload?.()}};let completed=[];globalThis.window={addEventListener(){},removeEventListener(){},dispatchEvent(e){completed.push(e.detail.id)}};globalThis.CustomEvent=class{constructor(n,v){this.detail=v.detail}};
+globalThis.Image=class {set src(v){this.width=1536;this.height=1024;this.onload?.()}};let completed=[];globalThis.window={innerWidth:globalThis.innerWidth,innerHeight:globalThis.innerHeight,matchMedia:()=>({matches:false,addEventListener(){},removeEventListener(){}}),addEventListener(){},removeEventListener(){},dispatchEvent(e){completed.push(e.detail.id)}};globalThis.CustomEvent=class{constructor(n,v){this.detail=v.detail}};
 let renderer={domElement:dom,capabilities:{getMaxAnisotropy:()=>4},initTexture(){},resetState(){},setSize(){},render(s,c){s.updateMatrixWorld(true);c.updateMatrixWorld(true);let npc=s.getObjectByName("illustrated-checkout-customer");if(npc){let mesh=npc.children.find(x=>x.isMesh&&x.material.map?.image?.width===1536);assert(mesh,"illustrated mesh should be active");assert(mesh.material.depthWrite);assert(mesh.geometry.attributes.uv.count>100);}}};
 for(const [id,file,fn] of [['ica',active('ica-checkout-'),'startICA'],['ekmans',active('ekmans-checkout-'),'startEkmans']]){
  const mod=await instrument(file,src=>src.replace('return exit}',"return {exit,frame,get products(){return products},get phase(){return phase},get total(){return total},get customer(){return customer},camera,ui,click}}"));

@@ -1,9 +1,93 @@
 {
   "schema": "juljakten.immutable-assets.v1",
   "assets": {
+    "adventure/ambient-world-v2.js": {
+      "canonicalSha256": "a738fba31f2989636b84e54767b64e998511bff95cda69ee75c7eb51c7ad2e0c",
+      "firstSeenBuild": "v413.html"
+    },
+    "adventure/audio-manager-v1.js": {
+      "canonicalSha256": "26e1f03af8fc21580e8b7e006a63e519eb75865d7ff90af531de21867076621d",
+      "firstSeenBuild": "v413.html"
+    },
+    "adventure/credits-data-v3.js": {
+      "canonicalSha256": "d8969d779055be5f20cd4b1105c6c1a45f60c927a6bde55e57382e95df9a2b37",
+      "firstSeenBuild": "v413.html"
+    },
+    "adventure/credits-data-v5.js": {
+      "canonicalSha256": "c29b322b562d9197b09df2fb06355f9e07891b56009cce5986ee9182570001a5",
+      "firstSeenBuild": "v413.html"
+    },
+    "adventure/credits-player-v4.js": {
+      "canonicalSha256": "120496660a4649784182803f23fdf959bec914bb416621c93842992b02a9f48a",
+      "firstSeenBuild": "v413.html"
+    },
+    "adventure/credits-player-v6.js": {
+      "canonicalSha256": "f2a23cc67065f498b57aa99cb3b0a7ff398a96c093c5fe5f35d9b8783d31864b",
+      "firstSeenBuild": "v413.html"
+    },
+    "adventure/dan-rescue-v6.js": {
+      "canonicalSha256": "8d2c02739c80bd86d8e6670f5fc4f01165b1211fa247f851a26b14d99dd9fd64",
+      "firstSeenBuild": "v413.html"
+    },
+    "adventure/dev-finale-v4.js": {
+      "canonicalSha256": "8d9cae0a32913575bfc0734e53d0cfce0ff90a391f409db2d380c101b85f03dd",
+      "firstSeenBuild": "v413.html"
+    },
+    "adventure/diploma-data-v1.js": {
+      "canonicalSha256": "45fd5bfef3cc9d004d41c667e9d40f65ee98f2d3e6a7911eb7758dcdeea259bb",
+      "firstSeenBuild": "v413.html"
+    },
+    "adventure/diploma-data-v2.js": {
+      "canonicalSha256": "a417f36e082a9cddb601bafdbd00b204f80f170b26afd4876793c18634cd7365",
+      "firstSeenBuild": "v413.html"
+    },
+    "adventure/diploma-ui-v1.js": {
+      "canonicalSha256": "a985ce6753f5526a127496069a1a9f47ddcbbe341e7bf38e3b2832e32c58991a",
+      "firstSeenBuild": "v413.html"
+    },
+    "adventure/diploma-ui-v2.js": {
+      "canonicalSha256": "aeca0ee9d7b2a5ca1ba36de4af4c58d07c8787446be611fef434583b7200e746",
+      "firstSeenBuild": "v413.html"
+    },
+    "adventure/finale-cinematic-v4.js": {
+      "canonicalSha256": "da4e0c879da9a215a3a1550727701f39ed1c4fae3c02328ec9e8e102efdaf2d0",
+      "firstSeenBuild": "v413.html"
+    },
+    "adventure/finale-launch-v9.js": {
+      "canonicalSha256": "be3e3b7b9fad1484487c25ded5261604192333a305679d49271acc65d4036c18",
+      "firstSeenBuild": "v413.html"
+    },
     "adventure/gadgets-v1.webp": {
       "canonicalSha256": "5db230372a064dd7b8bc0411d019f79b7a8d9de5c75dc9b7c5b6d92f55b31ee9",
       "firstSeenBuild": "v359.html"
+    },
+    "adventure/gadgets-v2.webp": {
+      "canonicalSha256": "d99aed14ec53e52c45bc471e75ebdc83297b024cb21533b257b09519df066961",
+      "firstSeenBuild": "v413.html"
+    },
+    "adventure/ham-cannon-v3.js": {
+      "canonicalSha256": "317384924d86225723be25e60f55ce4a79f5477e4d115961e41c5e6f8ede2630",
+      "firstSeenBuild": "v413.html"
+    },
+    "adventure/linda-npc-v1.js": {
+      "canonicalSha256": "4394044a40b9cc6d1601adf9e27aef0d22d780558ec8a9ee0a2de7496d8c6866",
+      "firstSeenBuild": "v413.html"
+    },
+    "adventure/menu-music-v2.js": {
+      "canonicalSha256": "4870b1b06b5e6d0b5cde2535e49bf08065cf9b96acde0cac5883a10cf7d9f8b6",
+      "firstSeenBuild": "v413.html"
+    },
+    "adventure/minigame-music-v1.js": {
+      "canonicalSha256": "58d182a5b5b68d1bd2635cc7860c5dd805488e9aa5d89f5259ddc1c801c4133a",
+      "firstSeenBuild": "v413.html"
+    },
+    "adventure/projektbanken-interior-v2.js": {
+      "canonicalSha256": "29c913ca95d818939e835843b65585892862f0d28c5c420a540bc42bfaa5c104",
+      "firstSeenBuild": "v413.html"
+    },
+    "adventure/quest-v18.js": {
+      "canonicalSha256": "f444c26b77b3b47ec68d3514c07d61a8a9ff05f0acaea26708bc52c3ff69bdc2",
+      "firstSeenBuild": "v413.html"
     },
     "adventure/quest-v5.js": {
       "canonicalSha256": "339de2a0403e4f571e5bc99e6278f2f52209b2293ac2b54185b0a41875d7fadb",
@@ -13,9 +97,893 @@
       "canonicalSha256": "c1a3679af54bc249e853ed199583ea2f7b493c79909cddb5fb457ba429e53d10",
       "firstSeenBuild": "v359.html"
     },
+    "adventure/sfx-library-v1.js": {
+      "canonicalSha256": "3548a5f93bca748bd14829f7f9213067faaba1ee4cf402fa6a44aa699ddfe4cd",
+      "firstSeenBuild": "v413.html"
+    },
+    "adventure/telemetry-v3.js": {
+      "canonicalSha256": "fcb052e14bf391875d5ee6753001d39f09eec837f21bbae585d945e2f0d311fc",
+      "firstSeenBuild": "v413.html"
+    },
+    "adventure/tommy-pv-scene-v1.js": {
+      "canonicalSha256": "58f2e71a4adf3e4e1e3d32c831e48ade03bcfcc70a77a09833e75e5b5e297df0",
+      "firstSeenBuild": "v413.html"
+    },
     "adventure/wayfinding-v1.js": {
       "canonicalSha256": "0b64c98fcefaa17ec172a118630615290b744efba43958dcf1217152fae35f92",
       "firstSeenBuild": "v359.html"
+    },
+    "adventure/wayfinding-v3.js": {
+      "canonicalSha256": "c7f18d45516d90aeaa4998e3a924cd3e95602152892074253a96bf2de8c74c8a",
+      "firstSeenBuild": "v413.html"
+    },
+    "adventure/winter-polish-v1.js": {
+      "canonicalSha256": "8d58338a3f27398b1b6d40f08f1bba1fd2706689205e91e42017e15daa935227",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/credits-v1/family-photo-placeholder.svg": {
+      "canonicalSha256": "8a337ea589d212ca49d0bdfa13ca1c34d84b6763ae2175b26fe6eade54edcca3",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/credits-v1/family-photo.png": {
+      "canonicalSha256": "494f7fa7743c5d69def04de59ebe982b492b33372fa012ddcb99bb7d8c614373",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/credits-v1/logos/alfta-ibk.png": {
+      "canonicalSha256": "a1ff56b7b100a0c4db747295a30de7ecd09a33ae33ff6a0d15709c67f7f88db6",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/credits-v1/logos/apotek.svg": {
+      "canonicalSha256": "c22a47143d93ce9ffc0095fa34f85bdab2aa5327285a150efeefebb0b865ca25",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/credits-v1/logos/ekmans.webp": {
+      "canonicalSha256": "c625de5940415c32a196e37defec7d94f97ef8b0c126c0f13f372e30273e29d8",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/credits-v1/logos/flora.webp": {
+      "canonicalSha256": "6040e7e8df5fbabcf983a754904f3c98c929da6a96fc5b60ddb7f888b0bb5f55",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/credits-v1/logos/gnutt.webp": {
+      "canonicalSha256": "acfc7923d28991ad8f9a237736cacbc4dd189b096cebd010c2c8eadcfc199c72",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/credits-v1/logos/grill.webp": {
+      "canonicalSha256": "feabb392c97a3df2dcb2ac3bc0c5119cebcbd626e2d1e07a35ffd07d26f321d6",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/credits-v1/logos/hemkop.svg": {
+      "canonicalSha256": "9a832a78b525ddf46613639aec9ad95a515a2ffcc3dd0ae097935edbe0d8f72b",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/credits-v1/logos/ica.svg": {
+      "canonicalSha256": "cb84b327ba37e651382fe041ab2e819c35ebfe50d42b25ff347127bbf70a7683",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/credits-v1/logos/lin.webp": {
+      "canonicalSha256": "cc7585fae085999b3f88e0525eef4b70c17b12d4f63683403262dab1e991e9f5",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/credits-v1/logos/maxim.png": {
+      "canonicalSha256": "f5b14247c637fd1f787390b0b9d55c1ba49891fde9de27ea8f19499cfdbef141",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/credits-v1/logos/napoli.webp": {
+      "canonicalSha256": "38d29289f57c15abcd7d51e24ad7a8bb547f368a0ece6382b9cd3efa3850a619",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/credits-v1/logos/ok.svg": {
+      "canonicalSha256": "a94fd44cf7b47092c58aaf42206b2edbdcafa30f3fab21a58e044381c044bb7b",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/credits-v1/logos/ovanaker.png": {
+      "canonicalSha256": "3fa4c67da1e8f7818f0e92f41b7f899c9185d504482ccb5a6d9ce0642d2d327c",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/credits-v1/logos/permia.png": {
+      "canonicalSha256": "686eb245942477e2f4791c725d50bded4d0111967f80f10b5e68768788029bdc",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/credits-v1/logos/pizza.webp": {
+      "canonicalSha256": "1ada66cae75a4335df3f5057addb782580e28c508b7a08ac4b97d1bf66f60aa0",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/credits-v1/logos/projektbanken.svg": {
+      "canonicalSha256": "c8615058addc2838a4bbb518196d1e100c321cc874786114c2ba568ff5f3b2b2",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/credits-v1/logos/rekonomerna.svg": {
+      "canonicalSha256": "c11935d573f38e2a455b939b40b06d3b9d73c4690b9044fa7557c2da4dd647f9",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/credits-v1/logos/smastadsliv.png": {
+      "canonicalSha256": "d9f02b641d4d62f372e687041efd3d7917ee189a655c333fded6cc79552d1084",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/credits-v1/logos/wash.webp": {
+      "canonicalSha256": "40bc57f8f1440dd301045d892d0fb442c9602344e18caed08883426c47fe6666",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/favicon-v1.svg": {
+      "canonicalSha256": "7a8ab03086f03db025551dd67ab41fa226170cef5f9903d796a31aafff411f03",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/music-v1/alfta-pizzeria.mp3": {
+      "canonicalSha256": "25ec7c0bc66205ee1a8556a17a5d45e85d637c59006a724501471b27afb0db88",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/music-v1/alfta-pizzeria.ogg": {
+      "canonicalSha256": "c5068c4dd93ce8c574776536037e415f28e17e62da0f5aebc208254b85368b2e",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/music-v1/alftaskolan.mp3": {
+      "canonicalSha256": "7a5a1e92d0fdb506064bfb21b0cc1e09db61820517d959dda6de8068bf5cfc19",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/music-v1/alftaskolan.ogg": {
+      "canonicalSha256": "f9a1dae673239dd4ecf93a984b607f26308a12db90f36e4636c360413fc58538",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/music-v1/apotek.mp3": {
+      "canonicalSha256": "c9571619be08f2c21f4e2244ec59a224677f7ab4119f0815e5002cfb8eceebea",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/music-v1/apotek.ogg": {
+      "canonicalSha256": "ec3a20187b756467c4fa61e57f8c7f822871b5913e9ed405e30119b8ff7c5d78",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/music-v1/ekmans.mp3": {
+      "canonicalSha256": "f442748e7278c43b91982d7686cf19a40c4edf98967b9fe8d6205f26d46ee6ab",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/music-v1/ekmans.ogg": {
+      "canonicalSha256": "c7e2e9405c8a86b25677ee05dd78c3e6262b22b95bc91d87437a399a760a5bf6",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/music-v1/gnuttarna.mp3": {
+      "canonicalSha256": "a516d5a5eb783ccba80fab1d6cfb689a962045b796c6cbee41617c8b27eea44a",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/music-v1/gnuttarna.ogg": {
+      "canonicalSha256": "6e18b91b1e2145fa5c92bbfcc9bd5c956fa072b7198c372f7aeabe9d4e57de56",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/music-v1/grillhuset.mp3": {
+      "canonicalSha256": "0690feb32bdfe6a634f9af986cc2047b9ef4ce81a6d56b7d75781f354b7304ae",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/music-v1/grillhuset.ogg": {
+      "canonicalSha256": "3ae83804fe1c144cc9689cec42c814f4ad82b0960dac80a151ac06eda826f2c7",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/music-v1/hemkop.mp3": {
+      "canonicalSha256": "623cc21ca8bbeba2eecfdd1a465de0a5739e6abdba9494ea4736db967201cf83",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/music-v1/hemkop.ogg": {
+      "canonicalSha256": "ac9def946eeda4bee1dd9f922189b79f5a6ca28c027b20373c443253e1bd38c5",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/music-v1/ica-alftahallen.mp3": {
+      "canonicalSha256": "10d9cc3f53480bb40b3aeb4bcf6c866abb16a1e932d3777e1801cd95c341643e",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/music-v1/ica-alftahallen.ogg": {
+      "canonicalSha256": "884b1542a18713cab59ddb613f177e03327b1e448119b3fd1469dd543e858495",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/music-v1/interflora.mp3": {
+      "canonicalSha256": "5ad053be91a93c054b324ad759e1de0633291fa9f8d0fd000d46021714d9faba",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/music-v1/interflora.ogg": {
+      "canonicalSha256": "6f616f7e25a5cbe038be932468e5bf162e4b6922f9b33769a62f5ffec106894b",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/music-v1/linbageriet.mp3": {
+      "canonicalSha256": "e7e8adfbf03d488a95de451a3d0aead0e967babf3069bec29fd19cd8f50a9313",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/music-v1/linbageriet.ogg": {
+      "canonicalSha256": "27534839019f7bbc3f698762d4dbe09e021388c1ff7f4a030abe0e8053672dfe",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/music-v1/menu-theme-a.mp3": {
+      "canonicalSha256": "5416c8fa8166472ea0c23b6820523fccd98fd575a633bed7fedadb6cdb1d02ed",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/music-v1/menu-theme-a.ogg": {
+      "canonicalSha256": "54cd9c40ee34b6e2f849b9e75a572956ca0481357939e98c9d3ce59f810bf1ec",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/music-v1/napoli.mp3": {
+      "canonicalSha256": "ec46a3c9cf2eca5a9212c593f352290e7d0f16d6af889fe9ff2420092f4561ca",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/music-v1/napoli.ogg": {
+      "canonicalSha256": "09403060dd2e1f3a93533c8857a712268e7e001f2ed239d43eb27cd8523ddb84",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/music-v1/okq8.mp3": {
+      "canonicalSha256": "3e824a0b019dd67c7e0f2e9b2295db5c993079de71e5b2cdb6683b2c9d9959ad",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/music-v1/okq8.ogg": {
+      "canonicalSha256": "b7e2f0a8da5efd18062398c1581de732d36438121c460978c36e939ae5080dfd",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/music-v1/permia.mp3": {
+      "canonicalSha256": "79f2e7b39b0fa37e9da3f02c8e0fe4d8a986db786416e6ec45ed92d4c376c5c6",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/music-v1/permia.ogg": {
+      "canonicalSha256": "ce4284b12f09b3999f73fbf425c225a18327360467f95541388817e2910a2ba3",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/music-v1/rekonomerna.mp3": {
+      "canonicalSha256": "da9cc07fb2f4ac40a557fd1fea6386f13e25aef1b4d141458f8ea898833a470b",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/music-v1/rekonomerna.ogg": {
+      "canonicalSha256": "8a44870e4e8b9fa2ec617895aa17825f704b6087be638a84eb191328bfd3216a",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/music-v1/sporthallen.mp3": {
+      "canonicalSha256": "389b566974b492af7c7116a4c7b6e280ac35ce6275ee7b55d7414c1b58421d47",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/music-v1/sporthallen.ogg": {
+      "canonicalSha256": "ebb21cb5a91fbb525733e27fc752993c7f3d1bc32d0de53ee67d532ceecd2df5",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-basket-1.mp3": {
+      "canonicalSha256": "ea11b3e7060d057af277c250a0bce088a3bf579baa0801caa87b9b01f2be1f7a",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-basket-1.ogg": {
+      "canonicalSha256": "6b9fe94a1b818e80ee13063c584cf2988f7d7aa05d4766533f135ae5c1b3db12",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-basket-2.mp3": {
+      "canonicalSha256": "68b9241ddc6bc8b78f9cd4046af2b3ea935d035f6eee02856768cdb87eaa9547",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-basket-2.ogg": {
+      "canonicalSha256": "02d2b9248b38d6abf66c75c65805851a5071e511fa572b8b87910eea71157cfb",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-basket-3.mp3": {
+      "canonicalSha256": "a0a9409be0742c1ab13e693742688ece6fae53d11c57398933f455695df619ee",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-basket-3.ogg": {
+      "canonicalSha256": "c865d775bf22c9587e1a0f87e80af6cf1fae55fa02eaf0dd422f3b941a539766",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-basket-4.mp3": {
+      "canonicalSha256": "e08bcc616fca3cd0891ca9561bd0ff8ef24ce7fb1ce4d0faff85ec50b8ffa08f",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-basket-4.ogg": {
+      "canonicalSha256": "efdce80ce2ec8d0013fab087e146eda97c954b052af1b60271fa0c2897c1f993",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-cinnamon-1.mp3": {
+      "canonicalSha256": "9d03c379763c0e73e3a6211bac4002b5a6428ed8c8728940849beba7cff40f67",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-cinnamon-1.ogg": {
+      "canonicalSha256": "cb03ccdf615158d72e972514d30954f130771ecc745314225a0dee7e799640c8",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-cinnamon-2.mp3": {
+      "canonicalSha256": "c56a99e9dff996482a80e4391be5541f9d60a31541a7518a2626a2b4a80b0853",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-cinnamon-2.ogg": {
+      "canonicalSha256": "9b065f8e85026d72defc075ebdbc57375069263016369b3bc98be27714f7cab0",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-cinnamon-3.mp3": {
+      "canonicalSha256": "8d3e62cfaa044a87616448ae90b0f75a734d4ac4e23bc2a9d4c8d65f655b9470",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-cinnamon-3.ogg": {
+      "canonicalSha256": "4b5f5ab6a2125d0e754e93d0c9822faf455d65b2ad9af7219b065e94a1b3815e",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-cinnamon-4.mp3": {
+      "canonicalSha256": "9ea5214a17dff2bad8a8fa4288d5d11a3a589f298eb9d06de3cefdcea2ea2ddb",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-cinnamon-4.ogg": {
+      "canonicalSha256": "e166a2263ac886d702d3f3d446784286728a8b9618c5f3e73a0c4b680c8c61f5",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-complete-1.mp3": {
+      "canonicalSha256": "08905a0bb56292112d2a293bc988bd74c8c38c078d1b093aefcc6fbe3cd3b692",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-complete-1.ogg": {
+      "canonicalSha256": "d49f598a355108e7683df66618c79136e03e0776baa69fce68ca310c580bdee9",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-complete-2.mp3": {
+      "canonicalSha256": "d63494c07ee07095e0c90a5c3ea224d63127ca67e9a2054395561c0fb3c5766b",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-complete-2.ogg": {
+      "canonicalSha256": "06e7ffb911f2389e4875e882e5bd67f63f502efa19b9389814b687987c1e6651",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-flower-1.mp3": {
+      "canonicalSha256": "5d8a33a26a2a472162f3a040544a2900cb4f9a8841a3b2892bdc0bbba2b3c3a4",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-flower-1.ogg": {
+      "canonicalSha256": "7cedeb0c73d28fbb387a78a184fd4df9e1f8444971b6b2e136ef7988c7d413e2",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-flower-2.mp3": {
+      "canonicalSha256": "4b512778ba16d861b4a276c64ec49c5b616b76627903a19dff5ec7e93b4ae3c1",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-flower-2.ogg": {
+      "canonicalSha256": "85dca38002bd80fe1beaf8bbb4e090bd7c90599c2ada92eb64ae7612b4dcc21c",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-flower-3.mp3": {
+      "canonicalSha256": "08b1bec0dc199b31d01a0f4662f0aba00b342f77ccb338f83e4e893b9751a920",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-flower-3.ogg": {
+      "canonicalSha256": "5fbba246508bfda1aff58f72285734885737c0b5f29c4e4d4067b510f60c5910",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-flower-4.mp3": {
+      "canonicalSha256": "0d383df590bf698c59afb0a81072651251f7b121881e65c2d6c5dc4640eed5c7",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-flower-4.ogg": {
+      "canonicalSha256": "dc935e57e5b9657f4750fcc18cb2adf17a04695313d6e7b01f1fd4c314ecbfe6",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-flower-5.mp3": {
+      "canonicalSha256": "9af45c41cb72df1eaac86d5e2962ab2f22f271aaa907d8bb3e38c35e4427a5c7",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-flower-5.ogg": {
+      "canonicalSha256": "d8a0a2e3f6c02b7559477eb590a84e0f803feeeeb854bbeb393cf5fd07567f79",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-foliage-1.mp3": {
+      "canonicalSha256": "525457a0222ea1abf246371053ce6a6861f98f25c5b7beaa1acdd52fd0cf1b80",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-foliage-1.ogg": {
+      "canonicalSha256": "c711c4f0dd16463dff03eb00789651ae1f2e283287de8619981a2da914e53104",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-foliage-2.mp3": {
+      "canonicalSha256": "712ff8e24478c74a9804feba1a7b77fce594f26b076e80d41f53e9e0ed93b858",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-foliage-2.ogg": {
+      "canonicalSha256": "bb529a46efd64216bbecb044dbda30e0d43a07e6d6879445644fed02c1d5bf9d",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-foliage-3.mp3": {
+      "canonicalSha256": "59b7fd6ca5cde83ba64843512b8801c99c7d8d406894ac885e1b48223dabe502",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-foliage-3.ogg": {
+      "canonicalSha256": "b30faf4f7a2b736da5afcf0af6ac2a9a74412dd8da2c9d7be1f4745dd99ecdb2",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-foliage-4.mp3": {
+      "canonicalSha256": "b98a2418ae70d301e55e53d45e1e999f521a62b935cd343bf2fefabc10f0e329",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-foliage-4.ogg": {
+      "canonicalSha256": "6c1201193cc15ea48adcfd77cd3467b50e80f31662370d09c0e6b18f76fab13d",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-foliage-5.mp3": {
+      "canonicalSha256": "92a0646f593b0a8a3626ed568ea831187f27b95b847065f4bc3bba4a9b0d9bd3",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-foliage-5.ogg": {
+      "canonicalSha256": "d76e715fb30dbf39c6722678531cab79aa13a807e2696e77e844c6adaa4863b7",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-handover-1.mp3": {
+      "canonicalSha256": "4593a184b31d7c337ab31c1285f3532dd6c8301ebb016d1415c3b8add0a4b56f",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-handover-1.ogg": {
+      "canonicalSha256": "8f08d08042e7d45bbb8336b47dd776fa2d244534d64e9624c22140512a3ad277",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-handover-2.mp3": {
+      "canonicalSha256": "27edc028a6a4d82fc8a3e7a3524b0565101313a5719158c12344bce2e35e03ed",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-handover-2.ogg": {
+      "canonicalSha256": "c8b8ab9b0c2834c956f23604de628f086a8f94214666ec3ce61b2812b8f8747d",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-handover-3.mp3": {
+      "canonicalSha256": "e9846053bbd3ff47ee1b22e0851913878aabb176d0e5ac5060302d63f0e7bb3c",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-handover-3.ogg": {
+      "canonicalSha256": "eceaaec9f81f4db652966c870bce0a19fe6a909cf5c620d7ba1bebccc072c78f",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-handover-4.mp3": {
+      "canonicalSha256": "c3125713f6d53f025583d6dd85a61c42c8122fd2ea696320d9cc30006fbe90dc",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-handover-4.ogg": {
+      "canonicalSha256": "49c64a116c1402c4c75776ef652453b99dce379e97213023accb63a74ea8fe22",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-ornament-1.mp3": {
+      "canonicalSha256": "99733aa01337ecb29cd4b379f442095d6ce6c863deff84ce508c82ed89efab74",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-ornament-1.ogg": {
+      "canonicalSha256": "d64e22b8897023861a53481e2f0b2d45d34be1292616a14c39b6b99d12c782ea",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-ornament-2.mp3": {
+      "canonicalSha256": "2002bb829bc3b9885ea2c8159df5b6749fe7da8f793f3f76bdc93a5591dfd784",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-ornament-2.ogg": {
+      "canonicalSha256": "72d5710649ad73868b90812523b03f594d5e478ca8e66b7ddb306e3e36daca42",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-ornament-3.mp3": {
+      "canonicalSha256": "9c370981fb5898a5623b0ad3ccd0dc547ad921a7e2b0b1cffeb454c05059bc29",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-ornament-3.ogg": {
+      "canonicalSha256": "4153809342468dfdbfac2810490636c10431ff8e1e806d060b1b9cc7b2e28144",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-ornament-4.mp3": {
+      "canonicalSha256": "707427c88b69d8f87f54fdb785191d76dc1b4bd61c17e6110b81de2b0fd0f298",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-ornament-4.ogg": {
+      "canonicalSha256": "2d3e78a3e5b8104c09e13ccb85e44f3fdf911b0efc3fd7301f4e1e16c8245a21",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-pot-ceramic-1.mp3": {
+      "canonicalSha256": "43bb9ebebfa5f379b1a7a0cd9bb644dcb47aee287ad179e2eb8b295bdd08a85d",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-pot-ceramic-1.ogg": {
+      "canonicalSha256": "7afe6b2e5e04a5cffa5cbd8d666d5e1f1ae19e574ca448b1dda54c6bd22c5017",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-pot-ceramic-2.mp3": {
+      "canonicalSha256": "d8e36bba968e33d7d078252750fdec6d3d81f8b9e2cd1c07d34794cc54792ae5",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-pot-ceramic-2.ogg": {
+      "canonicalSha256": "68856c04aeeb5c8acbcedbd9eaf9e7271121e30f242a11783948dd1acb539275",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-pot-ceramic-3.mp3": {
+      "canonicalSha256": "7a83b3e803aa609268ec8ba5130a042221b9e51025676ffe62e755a525469b2a",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-pot-ceramic-3.ogg": {
+      "canonicalSha256": "4636f08682926c546d8973f94c07d00c02acce58e286b067b680b008202bde52",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-pot-ceramic-4.mp3": {
+      "canonicalSha256": "f61e19cf16eb11506531824a2bf563855452b05f21db166451811b0c466ab101",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-pot-ceramic-4.ogg": {
+      "canonicalSha256": "46b58b42d658789f2f957d270cccc38a949f5a919f1e948f3d43c6428555d32f",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-soil-1.mp3": {
+      "canonicalSha256": "a0f858d57c1230b5c45a09bb68e53da6d91b1eb72f086b0ae20def5ed1645f97",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-soil-1.ogg": {
+      "canonicalSha256": "251975cbb4ee2887a54e6dc39978a22bfcde0169d882b043f1ce482f8715464e",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-soil-2.mp3": {
+      "canonicalSha256": "e1dd9418205f2e6c23d255e6dd53b540c1adb82c44df8cf0799d7dbad556faab",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-soil-2.ogg": {
+      "canonicalSha256": "6847d5f8a708661dfdd46b00c6abda9e4fbb23d26df73a99ca878ac50a32cb63",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-soil-3.mp3": {
+      "canonicalSha256": "77d979c67c291a38d5799710631699c6952c02e7aa4e48d122b9eb150442b3a0",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-soil-3.ogg": {
+      "canonicalSha256": "f2c13a5e11d28478b70f346fd670c94802407421b7039510b2f5612fdddca93b",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-soil-4.mp3": {
+      "canonicalSha256": "cd293bb223075e52380418e6d7ac76afce32801b785541d2854790e61d75ca03",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-soil-4.ogg": {
+      "canonicalSha256": "71f65a46de794a589585d2e7f63ab83514a9ec8f8299e2666fb5944c4a8840bc",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-soil-5.mp3": {
+      "canonicalSha256": "93d6fadecb37e0b4016430b23437a5965f21cf8ed9588916b23d5844f934155e",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-interflora-v1/flora-soil-5.ogg": {
+      "canonicalSha256": "a06df40242851c9946416681045aa3a1f25f50af616c045ba73a0527ea478b7d",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-school-v1/school-jump-1.mp3": {
+      "canonicalSha256": "925916fce7239be7ed974fa2ff85de47db5f3a26b67e5e844aa1ca23a0774e45",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-school-v1/school-jump-1.ogg": {
+      "canonicalSha256": "6dbf57a297d21372705572551521fc87a6bd604d2b4b77fe1fc980860e6b0f5f",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-school-v1/school-jump-2.mp3": {
+      "canonicalSha256": "9e1261509dee4def0ad8e4d50d1fc422873dc3ce0cd20c0fafd5fa63a8d8b577",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-school-v1/school-jump-2.ogg": {
+      "canonicalSha256": "a27643616757298297cf564d9709d7ae3a52a8793a71669752f15cc723a98738",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-school-v1/school-jump-3.mp3": {
+      "canonicalSha256": "00b82856f29394ee3b51554b73df08a617530622d3ba06a80f31bc2baf4ac5d6",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-school-v1/school-jump-3.ogg": {
+      "canonicalSha256": "cbb2a2595cd35269db978f01843b0203aea4a90bd818d260789dc5a3df67ea59",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-school-v1/school-jump-4.mp3": {
+      "canonicalSha256": "021b6188c3e7bea94d69a3aa18f447e4fe2591d95386d4f5242b59b28c782ac2",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-school-v1/school-jump-4.ogg": {
+      "canonicalSha256": "eafbc0acbcaeaccdef8c11515ad052c2bd250a11e00abfa875f19dac2c62e633",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-school-v1/school-slide-1.mp3": {
+      "canonicalSha256": "5d4cec442d12133879e3304671733b0bd0aeb1bd178b4e0f43f16107db7e922a",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-school-v1/school-slide-1.ogg": {
+      "canonicalSha256": "9f8922202eb03e081e01d1609708fc7eb6be33305e29d01b202986978dcdb92e",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-school-v1/school-slide-2.mp3": {
+      "canonicalSha256": "4ea97cfbe66387b637cb80dc70f4300b6333111a3b83d6d6e6c32b2d1328e92a",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-school-v1/school-slide-2.ogg": {
+      "canonicalSha256": "6e4e78af79fa03934e10747c209d7279fc1efe8bc2fb8db8f903622ea059ee8b",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-school-v1/school-slide-3.mp3": {
+      "canonicalSha256": "dadd389a285d67174dc400fab66109e5c90eebe928867d5c1fe21924fca74b6b",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-school-v1/school-slide-3.ogg": {
+      "canonicalSha256": "3425abc9b9ac8079227319ae777f442089fcfce1674ab20fd7c018b7f6586ce8",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-school-v1/school-slide-4.mp3": {
+      "canonicalSha256": "a718d5825b55c836c05922eaae6a0605afbd6f1afd0170858871bf536ff72e2c",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-school-v1/school-slide-4.ogg": {
+      "canonicalSha256": "03c3dfbfcc3d079d9bfc0e93ebeee30b27cc5a82e57a002c627fd47d3b53a014",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/bag-rustle.mp3": {
+      "canonicalSha256": "56e1ba55f8cb1af4a1461c63ef93d6d008492982b8d8431097d35034ffbdbb0d",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/bag-rustle.ogg": {
+      "canonicalSha256": "9da957af069a5da5a839034195346f09c48fd6a469719e76108fe1999d36de46",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/boing-wink.mp3": {
+      "canonicalSha256": "21f8f34c4e876dd56c80ac471e394d261c7eb7bf1baad7e4bc29ba39740098ed",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/boing-wink.ogg": {
+      "canonicalSha256": "de35d97ef7c19c6872faa694a66af60f485c523ec547a84719121651ee8862d9",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/box-stack.mp3": {
+      "canonicalSha256": "dab9c0af5bd986bad27bfbb0089c8db1009fcedd757427e03bf6d4f28f85c809",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/box-stack.ogg": {
+      "canonicalSha256": "acdc3260b8c2e560801e98d1f8b2a67af8ed0a3e053cc29c115eff94c8216a82",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/brush-sweep.mp3": {
+      "canonicalSha256": "4ac345340e562445d1bee9174e5c34db95d9bfd5d999b711bddf7972be7a5b0d",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/brush-sweep.ogg": {
+      "canonicalSha256": "c425798d2df9d514dbb993b04ab2b08fe7384c8d60f5e239e814b76daaee2cab",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/cardboard-fold.mp3": {
+      "canonicalSha256": "a45c22e52ab1305d6791b4d905430cd8d70f4ddef595c34ded160b488368e31c",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/cardboard-fold.ogg": {
+      "canonicalSha256": "3343eb6672650795beae5f68ee9e5dc998cf493433be4edff5524d89e517206c",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/cash-bell.mp3": {
+      "canonicalSha256": "eda12d16d2c7b5d4555fe13d305e76839e33fa13378ac0a7c8bada6d2afea1c5",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/cash-bell.ogg": {
+      "canonicalSha256": "911e9892315c4f0833a5510b90f1431458d88ac93a659005239796e990145ad6",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/diner-bell.mp3": {
+      "canonicalSha256": "73b7f34d8185680b048419cb1adfb99ad3cac1708610562a9be0ff3e4765fc4d",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/diner-bell.ogg": {
+      "canonicalSha256": "c53fb386adabddeebd83099c874d9b9e1c97b3791901a39914fe57721d236072",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/door-enter.mp3": {
+      "canonicalSha256": "a8a4f60c5e89c8863f7ce6139c6cada7fd9e9f29d80d160dea2b86c65270fb47",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/door-enter.ogg": {
+      "canonicalSha256": "f3316e28f77ebe7b16dd5f8d6606b92ca3e356dd35b0b9a68f601d8e972ed008",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/fairy-lights.mp3": {
+      "canonicalSha256": "d25814fa65a9236a7ce75bd4b81f4213db2015a3e656809599477cb3f6a9a5f7",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/fairy-lights.ogg": {
+      "canonicalSha256": "fb0cf6d597f5a1fd14708cecdb85937863e0300938297aaf4549da2564e1e2eb",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/fruit-throw.mp3": {
+      "canonicalSha256": "b98a519f195937c4f835b589a51a9b8b788d087e3ee966de25a639a44637d1e6",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/fruit-throw.ogg": {
+      "canonicalSha256": "0e73e4821a043f690232c1c853cff7426b6016203c0ad65800f4aa779e793b61",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/glass-clink.mp3": {
+      "canonicalSha256": "8306266a2a88792a0466271cf566f26ac2d2a5230b85fd2150c0a629f0d471e5",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/glass-clink.ogg": {
+      "canonicalSha256": "4fec006840a38bc370685a8eb17c0309405ce51990daa148db305bc5f752206e",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/grill-sizzle.mp3": {
+      "canonicalSha256": "5620262ecf26225b8ca684fba50437f58034de4ed6a4ba3a67593979a74190d4",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/grill-sizzle.ogg": {
+      "canonicalSha256": "004ee780c55352a70564a4bd906bebe4bec864228a9db13a3a001702189209d8",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/item-thump.mp3": {
+      "canonicalSha256": "15afb3c99e68427554270a2d9220254bc982af21b5843f96621c6c9f58b33206",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/item-thump.ogg": {
+      "canonicalSha256": "7f5b5efbceab69c8996329364f4f74d475707e09bc7f4977fb8c5f21ff4c7ac3",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/jack-roll.mp3": {
+      "canonicalSha256": "dc19e80802036406853ffecad3c2b4696a84181829e66e79b8f8f709d230c8e2",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/jack-roll.ogg": {
+      "canonicalSha256": "73758fc1e6a4b33669b6bc72ecdc43b127275b3ab1d5947bda772ab55f8e4f0a",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/key-tap.mp3": {
+      "canonicalSha256": "dd0b56fe0958eb942c3d80919e7845f7c4b7892239c492afec7e33eccde7f58a",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/key-tap.ogg": {
+      "canonicalSha256": "6d6af0133a612eea7b45d5ec7d37f2339b6551507c6c059dd8d417681dda5bbf",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/net-swish.mp3": {
+      "canonicalSha256": "5a2c7a38399c482dc65f3217a9f0a903698d60af8ce36f6ec9fbe5518a621a5a",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/net-swish.ogg": {
+      "canonicalSha256": "8e31d3a37cc19069c691898a07a24d87af693779d5605f0b6203fa0ac6bb57bf",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/oven-slide.mp3": {
+      "canonicalSha256": "02e5f6519e39ab310e07263e80ed7b92fc753d80c0e948c24f85ec98e41f1e63",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/oven-slide.ogg": {
+      "canonicalSha256": "15b03398e3b1f40d1d366f5ff3f20bd68ff373f493f455602a186c907f40235d",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/pallet-thud.mp3": {
+      "canonicalSha256": "086e54664393a04a35a4314a70739837f0b4ac010f1b098bd71702afad62295d",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/pallet-thud.ogg": {
+      "canonicalSha256": "f3b8dfc2df1a3058f7d2ecd77c0cd98270f12e32c4ad694881c58cc7b12ea954",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/paper-slide.mp3": {
+      "canonicalSha256": "fb8a6eaea54ce148addc84e11777b2d9720ad6c89763004b03b0c40aa3bd4dc7",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/paper-slide.ogg": {
+      "canonicalSha256": "b89018be30c4aedd7c16052515a86ad3e29e2fbc69dab69703ea8799b0d95f7a",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/paperclip-tink.mp3": {
+      "canonicalSha256": "a32b6a7629e884fa04f17d918704dd646718078e80699854f3be5080323d8b2f",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/paperclip-tink.ogg": {
+      "canonicalSha256": "589165c71b88c20f6fa2ee95bdeb4b9730a283a8abb009c5c8ce50845241908c",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/pill-drop.mp3": {
+      "canonicalSha256": "14f1c4b2a5c154443bc7356e73e2388a62a15452d7ad770c94fa4989ad8cd0fb",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/pill-drop.ogg": {
+      "canonicalSha256": "9fab79d5a0a10e3fe4c78b6d244c6c8c83fe668ab412e42d71a09a040204571b",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/pot-place.mp3": {
+      "canonicalSha256": "eaff149253e359b9030de29963b5d04287f74c1bc073119a4c1b8a87cf060093",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/pot-place.ogg": {
+      "canonicalSha256": "31f6489fc3fee7c65d8f206c6c1afbb6be6278fa80a1185cb761b55636c1ab11",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/sauce-plop.mp3": {
+      "canonicalSha256": "4e85238be96ac7c909aef1a87a6f7fb71e3b2aa2fe3d3819a254e4ff46c044c8",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/sauce-plop.ogg": {
+      "canonicalSha256": "bde319c0fdf67c2e53ad61c54a5a2ba544b6f20b49f9df82934337a012e3f8d9",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/scan-beep.mp3": {
+      "canonicalSha256": "cb7defdc49033f56daf06fa6a9b8f4d28230fe8fea41279939b3fd9ff6499b99",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/scan-beep.ogg": {
+      "canonicalSha256": "2ce81199e65829bff1eba4de8fe12c897ac6de05edb79c1bc774d977de54afbc",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/snow-land.mp3": {
+      "canonicalSha256": "6ddb175846af3b8e455be34e79c0af00a942985de5edbf60bb4d044d8753ae1f",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/snow-land.ogg": {
+      "canonicalSha256": "0a57ae25fa5cefdec2480b03cff11ae9af47082342c42bc3db1c26dd52dca929",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/soil-pat.mp3": {
+      "canonicalSha256": "1323150b6754e4cc05d394e26ee066ca95c49d8d437359074710e3b8b12b539f",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/soil-pat.ogg": {
+      "canonicalSha256": "0ebe2e3956c62539dc1b9bd7e697eea9cf72d4ff90c109d20a13258732ea36ba",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/stamp-thud.mp3": {
+      "canonicalSha256": "16399df374bf239ca921406c7dbc05cbf862b50c0d2c13b00ae609d44f079fe1",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/stamp-thud.ogg": {
+      "canonicalSha256": "bbece327f17969d463944fbc32dc1f539536c3eeb8726d1a72ab3acb2feff165",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/stick-hit.mp3": {
+      "canonicalSha256": "a4a3d080e55592af1595de77d4a6197fb88b2dde092da60ec0ecbbb88fb13ffc",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/stick-hit.ogg": {
+      "canonicalSha256": "32d306dcd49731e793ef38af431f44faffd4834f34bb533a3a280e3ea9f0bb05",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/success-chime.mp3": {
+      "canonicalSha256": "804a5604daad9a84780a958960b1ed885e16f15a8c85233eedb2b724a4a40e1d",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/success-chime.ogg": {
+      "canonicalSha256": "b0689c8ca99d9f34c0f4510725163279eec42f6d6151b9834e0df6aa62498584",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/ui-bag-open.mp3": {
+      "canonicalSha256": "6fdaebf3ab21c11ef4f155e07725906fb89a3ea50088cc736d0a03d0a24b2472",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/ui-bag-open.ogg": {
+      "canonicalSha256": "e223b8192f9b4104804c1aadce15909cf8dab376557132c3401c14cb4d0bd4f3",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/ui-error.mp3": {
+      "canonicalSha256": "1bdb4af3002f708fc35d48e34aca076d3b94c5243a4eaced3b9e932802eaa36e",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/ui-error.ogg": {
+      "canonicalSha256": "11da5db5895176b2f81113d97639dfb4585dd9cc9deda9057464b14ad46b4b13",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/ui-reward.mp3": {
+      "canonicalSha256": "36f64506bdfc5972e86cb79c5c94f908b681405257b7e3a572b69b81b783c26b",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/ui-reward.ogg": {
+      "canonicalSha256": "7fd2ee62a74b05d006015b3ca9ca0ef3dc4fa7fb169eefd21a1de415532d2fb1",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/ui-tap.mp3": {
+      "canonicalSha256": "0cf6e9310c8ee68dbd14edead5ac73a70129f3edcd7b262ea74ae45b3475ef5c",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/ui-tap.ogg": {
+      "canonicalSha256": "addcce6bc8e425ad7f4f9fa2b9e9b02f0cbdbb42cc0e0b9cd1663d7353c3f934",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/winter-breeze.mp3": {
+      "canonicalSha256": "ae2a869f9b88e2f4ecec7432bafb8bc6be0dcb25a4978f5febea785570794c45",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/winter-breeze.ogg": {
+      "canonicalSha256": "b739268755e72e6afe1930df3832827fa5fee1887fc0c4f230e3f52bf4dae346",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/wood-knock.mp3": {
+      "canonicalSha256": "c1e00676f7af06f8850c785cb4e70ebc331ae3d08008434f3dbdb600759595d6",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/wood-knock.ogg": {
+      "canonicalSha256": "24a95d2cf59f5360e98cbf8ed849cecb64845c9339870587ac451872322823d3",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/wood-lock.mp3": {
+      "canonicalSha256": "8b33ea1d6383a16cd3ff08ac18a7d344e18eafa2e8cf0ddfd8bd45e9f5db4362",
+      "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-v1/wood-lock.ogg": {
+      "canonicalSha256": "3aabeeb985e985cb18f02fd98f651910756988893eb96f71674df4b971681f3e",
+      "firstSeenBuild": "v413.html"
     },
     "ekmans-v040.glb": {
       "canonicalSha256": "11389d27b8d83d83e7bb11089f53ae4b310bb9fa01a9533f0be9000115c460fc",
@@ -25,9 +993,37 @@
       "canonicalSha256": "cb3435cfcbee52e1ed0c130b271df518a5b93b78100247b30be3f508ae2f1963",
       "firstSeenBuild": "v359.html"
     },
+    "intro-v2/assets/dawn-alfta-nabban.webp": {
+      "canonicalSha256": "6ecad446e45f44f4c5d9151274ec06dd15973bb7025dc85b984f365ecfade075",
+      "firstSeenBuild": "v413.html"
+    },
+    "intro-v2/assets/night-alfta.webp": {
+      "canonicalSha256": "85b35c30f2d74efb08808ad190dcf8b36bfb01df33074f3d4109f4e1d574551f",
+      "firstSeenBuild": "v413.html"
+    },
+    "intro-v2/assets/night-nabban.webp": {
+      "canonicalSha256": "acf6c923e4b1402b7e20b8dd0997f764b2d06dbae195b6e0c0fefe06ecc53c84",
+      "firstSeenBuild": "v413.html"
+    },
+    "intro-v2/assets/storm-ungmansvagen.webp": {
+      "canonicalSha256": "386f2f2a938018ba72047572875a57412e47bcc3cef4d6c9888ee1fe3a54b0fd",
+      "firstSeenBuild": "v413.html"
+    },
+    "intro-v2/intro-v5.js": {
+      "canonicalSha256": "1bf8be952b1f195d54677c584edea1176deeee6bd1b97b88b322b83e1c5b0b20",
+      "firstSeenBuild": "v413.html"
+    },
+    "minigames/activity-mobile-ui-v1.js": {
+      "canonicalSha256": "8920717c597b2526e78fea46fcc90ec09b0c97209b11767f37bb9f1d2ba0a464",
+      "firstSeenBuild": "v413.html"
+    },
     "minigames/apotek-sort-v3-quest.js": {
       "canonicalSha256": "1b511896b1ccd1cdf64c87f569880d49156bd300f7c72fe7c1c270e9a4e0c681",
       "firstSeenBuild": "v359.html"
+    },
+    "minigames/apotek-sort-v9-quest.js": {
+      "canonicalSha256": "858daa1ac64ad664bfb3bb7fabbf8ca72a442ce6b08b23112616cf412d04cffc",
+      "firstSeenBuild": "v413.html"
     },
     "minigames/assets/bakery-imp-v1.webp": {
       "canonicalSha256": "e56b043084da95fd61224be94c79164602f06070eae94e0f12611d30cfa9a11c",
@@ -73,6 +1069,10 @@
       "canonicalSha256": "d2ccb36d05ae8ecab4f5e55dae8a964f2def412ae15d758519c00ff0fe557d45",
       "firstSeenBuild": "v359.html"
     },
+    "minigames/canvas-mobile-ui-v1.js": {
+      "canonicalSha256": "7f2048abed77fd4af02a57d659d0244ba2a4cff8d73e527719d1941532a3ae0f",
+      "firstSeenBuild": "v413.html"
+    },
     "minigames/checkout-bag-v1.js": {
       "canonicalSha256": "9ee9f2c790facd3ab0fedad072e6fb558da8ff00eb10e9136d848a9fc12ef8fa",
       "firstSeenBuild": "v359.html"
@@ -81,13 +1081,33 @@
       "canonicalSha256": "760565679e8ba4f99588f073379612d19ac5381bed02f1683df4e9b965a0d8f1",
       "firstSeenBuild": "v359.html"
     },
+    "minigames/checkout-illustrated-v3.js": {
+      "canonicalSha256": "9f24569f54a88d240e656c35d13fa4075e524f85ea0741e3b2e19524efff2ce1",
+      "firstSeenBuild": "v413.html"
+    },
+    "minigames/checkout-mobile-ui-v1.js": {
+      "canonicalSha256": "56a16fae5b407d39e595d791039d703de29f255a2b5c36aa59431b4bae17e2b0",
+      "firstSeenBuild": "v413.html"
+    },
     "minigames/checkout-polish-v2.js": {
       "canonicalSha256": "c71466a7275b326560e4cbea6ffb4b65c882531cff4024fda6577ff5b496aff7",
       "firstSeenBuild": "v359.html"
     },
+    "minigames/display-quality-v1.js": {
+      "canonicalSha256": "8e7c7eb984b8f8dd4c9530b355ff61f9df01f0bdf2e3df8c7586d33de737441e",
+      "firstSeenBuild": "v413.html"
+    },
+    "minigames/ekmans-checkout-v13-quest.js": {
+      "canonicalSha256": "8887a491ee899b8e5c4b020c519ca9fdeb6fa88f086f8b209c39a18a7f771b08",
+      "firstSeenBuild": "v413.html"
+    },
     "minigames/ekmans-checkout-v8-quest.js": {
       "canonicalSha256": "15b38aed571f3fd32648522f0eec1d53dea66240c54ceaad1f9d8936e0462cd6",
       "firstSeenBuild": "v359.html"
+    },
+    "minigames/flora-pixel-v15-quest.js": {
+      "canonicalSha256": "ae3406f41276cb80e35cf04445a39152bf3ee8eec96bda9b2793195aea0c1f5e",
+      "firstSeenBuild": "v413.html"
     },
     "minigames/flora-pixel-v9-quest.js": {
       "canonicalSha256": "46184ed3dcf1f943efb6f203347485c67c8c3cfb886f1daec9e59dd9510b084a",
@@ -97,37 +1117,93 @@
       "canonicalSha256": "d11fc7bdad8cd276c21d3b5994c97fb745780f169d3e631d8e59a38a2aac71f9",
       "firstSeenBuild": "v359.html"
     },
+    "minigames/gnuttarna-julpynt-v7-quest.js": {
+      "canonicalSha256": "dbe237e32d96efc71462731e41def3357782cb22c71ef67609eb310689764864",
+      "firstSeenBuild": "v413.html"
+    },
     "minigames/grill-cooking-v10-quest.js": {
       "canonicalSha256": "7b6fb0fdded1010eca31eb3197fb838defba0fd6fcb0f3fcaa92db0ed20764cb",
       "firstSeenBuild": "v359.html"
+    },
+    "minigames/grill-cooking-v16-quest.js": {
+      "canonicalSha256": "cae90977b7ff8534f7fe11dd68863acf3768b6e9201cdd766d3fd84a66b399f7",
+      "firstSeenBuild": "v413.html"
     },
     "minigames/hemkop-varumottagning-v2-quest.js": {
       "canonicalSha256": "583cddb121cf2176ddf7f8abdebf48920633a44a8617c11b0a1de64fb72251c8",
       "firstSeenBuild": "v359.html"
     },
+    "minigames/hemkop-varumottagning-v7-quest.js": {
+      "canonicalSha256": "8ff2ac4101874aafdb555c0b1508071ea2870f7df82dc09733ac97b4747d0845",
+      "firstSeenBuild": "v413.html"
+    },
     "minigames/ica-checkout-v12-quest.js": {
       "canonicalSha256": "3eaf2f3bc6e3fe84ebc85c01aa648725691588ac142d609852d44c251b4cd8a8",
       "firstSeenBuild": "v359.html"
+    },
+    "minigames/ica-checkout-v16-quest.js": {
+      "canonicalSha256": "6050cb8f34814c7e50e00ab1033de46b9a9e97cdd1bee93d7a839679b8c0a16e",
+      "firstSeenBuild": "v413.html"
     },
     "minigames/input-comfort-v1.js": {
       "canonicalSha256": "5301b554d058c4f315a18c5617515679c675f1b750f2cb1ec0550e3f10be7377",
       "firstSeenBuild": "v359.html"
     },
+    "minigames/input-comfort-v2.js": {
+      "canonicalSha256": "ec2841b0ca40f67292be58e24c54ccbe2b069f0ed4b81c3d540186d49812eac9",
+      "firstSeenBuild": "v413.html"
+    },
     "minigames/instruction-ui-v2.js": {
       "canonicalSha256": "26a8e4dfc0e2feda3d0532e7140da6b9b3793b59bd36a0e4b4533d5710d91017",
       "firstSeenBuild": "v359.html"
+    },
+    "minigames/instruction-ui-v3.js": {
+      "canonicalSha256": "eca998e7de5510f33920d250284ffb9938c7c46c1c14acb4945a888b795ffa7e",
+      "firstSeenBuild": "v413.html"
+    },
+    "minigames/instruction-ui-v4.js": {
+      "canonicalSha256": "7f426035737c238952f49b9cc386842771e8eb61e101d647ababe839a0db0457",
+      "firstSeenBuild": "v413.html"
+    },
+    "minigames/kitchen-mobile-ui-v2.js": {
+      "canonicalSha256": "c4baa396287b9d1c5af45f1217c4e0bfb22b0e5e521d63ed7b556e9fe6f2bb25",
+      "firstSeenBuild": "v413.html"
     },
     "minigames/lin-clean-v10-quest.js": {
       "canonicalSha256": "b18f8cb7cf1d86267340f29fd2832e2b01dd670859f7e2d56b1dff2c38a5469d",
       "firstSeenBuild": "v359.html"
     },
+    "minigames/lin-clean-v17-quest.js": {
+      "canonicalSha256": "291d58677b061e914922a5c37e53f6a453867623a66254e601dec08ab1529844",
+      "firstSeenBuild": "v413.html"
+    },
     "minigames/mobile-orientation-v1.js": {
       "canonicalSha256": "daf641b3960c28f2a61d67c6c23d1db7054ef5dcccf4943895ce9c3d5eea9180",
       "firstSeenBuild": "v359.html"
     },
+    "minigames/mobile-orientation-v2.js": {
+      "canonicalSha256": "16226c9d06ff73020af28d9ad98e4ea9f4ba7a740b1f3a47e117532ce28cdb2e",
+      "firstSeenBuild": "v413.html"
+    },
+    "minigames/mobile-shell-v1.js": {
+      "canonicalSha256": "e482013d7be39fc84efecce1cee99c15d8ef8f697371fed1869a87f91cb56eb7",
+      "firstSeenBuild": "v413.html"
+    },
+    "minigames/mobile-shell-v2.js": {
+      "canonicalSha256": "324f2c0b2e8a5687bf6af58c90cc5018a7a94b4ce74cad7adc32270c08a5b467",
+      "firstSeenBuild": "v413.html"
+    },
     "minigames/napoli-boxes-v2-quest.js": {
       "canonicalSha256": "8a9bba8d7b49490db46700acdc3c0ff1130ebfceb9da1c255786fdae865af496",
       "firstSeenBuild": "v359.html"
+    },
+    "minigames/napoli-boxes-v6-quest.js": {
+      "canonicalSha256": "d26d828d84d71b37b85f1c94b9b6cffd74ed0a955841a6f93c93ae41a75e8e65",
+      "firstSeenBuild": "v413.html"
+    },
+    "minigames/okq8-fritz-v12-quest.js": {
+      "canonicalSha256": "453e3d8f07eb5630b1daa847d8771b81551e535dbd8de39e0d893e46c54e993c",
+      "firstSeenBuild": "v413.html"
     },
     "minigames/okq8-fritz-v5-quest.js": {
       "canonicalSha256": "029fd8fa1d0f2eae7ca587104887bfe5f7bf391b34dae7804acc980d3bcd6524",
@@ -137,9 +1213,21 @@
       "canonicalSha256": "0efaf4c6ab8a2226be64ec923b1b0255f6c98c1acec4b68c1efcacb30ee4499b",
       "firstSeenBuild": "v359.html"
     },
+    "minigames/permia-assembly-v9-quest.js": {
+      "canonicalSha256": "4285263fdcaf4d551dbe7af5fd9dfba16fe78d217572f2a0df652affd57153f3",
+      "firstSeenBuild": "v413.html"
+    },
     "minigames/pizza-cooking-v10-quest.js": {
       "canonicalSha256": "c09c576895c031bcf111c9046f224aefb4d3dda0969ac967629ea5d0b427effa",
       "firstSeenBuild": "v359.html"
+    },
+    "minigames/pizza-cooking-v18-quest.js": {
+      "canonicalSha256": "8a5efb5daff6f3579d9d2a305200c7a52d537b456ffb3f208ba59389898447e0",
+      "firstSeenBuild": "v413.html"
+    },
+    "minigames/rekonomerna-office-v11-quest.js": {
+      "canonicalSha256": "dad4489545559565321b44ce2556fe374e88a2b2749834876add980129622558",
+      "firstSeenBuild": "v413.html"
     },
     "minigames/rekonomerna-office-v5-quest.js": {
       "canonicalSha256": "ce1c4e76e6aea6a129f1dbb5656ce1c0cc502c68e8045ca5598414b9d1633c71",
@@ -149,6 +1237,14 @@
       "canonicalSha256": "9b0c529123eb9bf982bfb3fabd2c063d9c434a51260fcccda770073903e94224",
       "firstSeenBuild": "v359.html"
     },
+    "minigames/school-run-v19-cutscene.js": {
+      "canonicalSha256": "b53e1e6e2f8f28f76af74af006a3f4b5405b26560be14c21b5b4d20792bc5fb0",
+      "firstSeenBuild": "v413.html"
+    },
+    "minigames/sporthall-straff-v12-quest.js": {
+      "canonicalSha256": "f5abdf7499fe4de6ab64e21d5630f10506ac374d9657d21d0ebb388bbe916006",
+      "firstSeenBuild": "v413.html"
+    },
     "minigames/sporthall-straff-v5-quest.js": {
       "canonicalSha256": "ec1faf3f556148c0b6e177ae78497c1f815baa7a90ff1632bb8a7ebc41294d7f",
       "firstSeenBuild": "v359.html"
@@ -156,6 +1252,10 @@
     "minigames/wash-v14-quest.js": {
       "canonicalSha256": "579c4beeb4dbbe6d89698224d15185719c3f4107b73ddc347db4064a0986cc7c",
       "firstSeenBuild": "v359.html"
+    },
+    "minigames/wash-v19-quest.js": {
+      "canonicalSha256": "8579fd0643c5b3cb62fddc9121a130725a74942c0f485f889e4c39191a7c4702",
+      "firstSeenBuild": "v413.html"
     },
     "vendor/three-0.170.0/BufferGeometryUtils.js": {
       "canonicalSha256": "b9ea77ef3aacbf82d386c33311067e6ea4a3aac4190b32e001bdd11d063fb6ae",

@@ -26,7 +26,7 @@ assert(html.includes('<button id=debug hidden>'), 'debug button must be hidden b
 assert(html.includes('#devHeader[hidden],#zoomTools[hidden],#debug[hidden]{display:none!important}'), 'hidden dev UI must enforce display:none!important');
 assert(html.includes('const __julDev=(()=>{try{return new URLSearchParams(window.location.search).get(\'dev\')===\'1\'}catch{return false}})();'), 'Missing strict ?dev=1 check in julGameBoot');
 assert(html.includes('document.querySelector(\'#debug\').onclick=()=>{if(__julDev)show=!show;};'), 'debug collision view click must be gated on __julDev');
-assert(html.includes('renderer.domElement.addEventListener(\'wheel\',e=>{if(!__julDev)return;'), 'wheel zoom must be gated on __julDev');
+assert(/renderer\.domElement\.addEventListener\('wheel',e=>\{if\(!__julDev(?:\|\|isDiplomaBlocking\(\))?\)return;/.test(html), 'wheel zoom must be gated on __julDev');
 assert(html.includes('const speed=delivery?340:(__julDev&&keys.shift?465:155);'), 'shift sprint shortcut must be gated on __julDev');
 assert(html.includes('if(devMode){') && html.includes('mountDevFinaleMenu({'), '6-option dev finale menu must remain available under ?dev=1');
 

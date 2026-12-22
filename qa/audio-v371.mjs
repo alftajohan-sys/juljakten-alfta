@@ -78,12 +78,13 @@ for (const [file, guard] of [
  assert(fs.readFileSync(new URL(file, import.meta.url), 'utf8').includes(guard), `${file} missing global mute guard`);
 }
 
-// 6) Active build wires every v3.71+ audio module cleanly (allows v3.75+ Pizza v13/v14, School v14/v15 & Intro v5)
-for (const ref of ['audio-manager-v1.js', 'dan-rescue-v5.js', 'finale-cinematic-v4.js', 'finale-launch-v4.js']) {
- assert(html.includes(ref), `Missing audio reference: ${ref}`);
-}
+// 6) Active build wires every v3.71+ audio module cleanly (allows newer versioned modules)
+assert(html.includes('audio-manager-v1.js'), 'Missing audio reference: audio-manager-v1.js');
+assert(/dan-rescue-v[5-9]\.js/.test(html), 'Missing versioned Dan rescue audio module');
+assert(/finale-cinematic-v[4-9]\.js/.test(html), 'Missing versioned finale cinematic audio module');
+assert(/finale-launch-v[4-9]\.js/.test(html), 'Missing versioned finale launch audio module');
 assert(/intro-v[45]\.js/.test(html), 'Missing versioned Intro audio module');
-assert(/pizza-cooking-v(12|13|14)-quest\.js/.test(html), 'Missing versioned Pizza audio module');
-assert(/school-run-v(13|14|15)-cutscene\.js/.test(html), 'Missing versioned School audio module');
+assert(/pizza-cooking-v\d+-quest\.js/.test(html), 'Missing versioned Pizza audio module');
+assert(/school-run-v\d+-cutscene\.js/.test(html), 'Missing versioned School audio module');
 
 console.log('PASS audio-v371: mute persistence, zero overlapping tracks, gain gating, pizza/school audio + cleanup, intro/rescue/finale mute guards.');

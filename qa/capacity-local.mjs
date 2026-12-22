@@ -77,22 +77,22 @@ for (const entry of manifest.files) {
   if (entry.path === 'index.html') cache.set('/index.html', { raw, gz, headers });
 }
 
-// Startup waterfall for v3.59 (title screen -> Starta Spelet -> Scene 1 intro -> playable 3D town)
+// Startup waterfall (title screen -> Starta Spelet -> Scene 1 intro -> playable 3D town)
+const introScript = manifest.files.find(f => /^intro-v[12]\/intro-/.test(f.path));
+const introDir = introScript && introScript.path.startsWith('intro-v2/') ? 'intro-v2/assets/' : 'intro-v1/assets/';
+const introAssets = manifest.files.filter(f => f.path.startsWith(introDir)).slice(0, 3).map(f => '/' + f.path);
 const titlePaths = [
   '/',
   '/assets/juljakten-start.webp',
-  '/' + manifest.files.find(f => f.path.startsWith('intro-v1/intro-')).path
+  '/' + introScript.path
 ];
 const startToTownPaths = [
   '/Hidden%20Winter%20Village.mp3',
-  '/intro-v1/assets/night.webp',
-  '/intro-v1/assets/cannon.webp',
-  '/intro-v1/assets/sleigh.webp',
+  ...introAssets,
   '/' + manifest.files.find(f => f.path.endsWith('three.module.min.js')).path,
   '/' + manifest.files.find(f => f.path.endsWith('GLTFLoader.js')).path,
   '/' + manifest.files.find(f => f.path.endsWith('BufferGeometryUtils.js')).path,
   '/ekmans-v040.glb',
-  '/' + manifest.files.find(f => f.path.startsWith('minigames/mobile-orientation-')).path,
   '/' + manifest.files.find(f => f.path.startsWith('adventure/quest-')).path,
   '/' + manifest.files.find(f => f.path.startsWith('adventure/wayfinding-')).path
 ];

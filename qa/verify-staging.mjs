@@ -66,6 +66,8 @@ assert(html.includes('<title>Juljakten i Alfta</title>'), 'Unexpected HTML title
 assert(!html.includes('cdn.jsdelivr.net') && !html.includes('esm.sh'), 'External CDN reference found in entry HTML');
 assertSingleCacheControl('/', home.headers['cache-control'], 'public, max-age=0, must-revalidate');
 assert.equal(home.headers['x-content-type-options'], 'nosniff', 'Missing nosniff on /');
+assert.equal(home.headers['x-frame-options'], 'DENY', 'Missing X-Frame-Options: DENY on /');
+assert(/camera=\(\)/.test(home.headers['permissions-policy'] || ''), 'Missing Permissions-Policy on /');
 assert(/noindex/i.test(home.headers['x-robots-tag'] || ''), `Expected X-Robots-Tag: noindex on /, got: ${home.headers['x-robots-tag']}`);
 console.log(`PASS / -> ${home.status} (${home.ms}ms, ${home.bytes} B decoded) | Cache-Control: ${home.headers['cache-control']} | X-Robots-Tag: ${home.headers['x-robots-tag']} | Enc: ${home.headers['content-encoding'] || 'identity'}`);
 
@@ -109,7 +111,7 @@ const keyAssets = [
   '/assets/juljakten-start.webp',
   '/Hidden%20Winter%20Village.mp3',
   '/Wrench%20%26%20Whistle.mp3',
-  '/' + manifest.files.find(f => f.path.startsWith('intro-v1/intro-')).path,
+  '/' + manifest.files.find(f => /^intro-v[12]\/intro-/.test(f.path)).path,
   '/vendor/three-0.170.0/three.module.min.js',
   '/ekmans-v040.glb',
   '/adventure/scenes/gnutt-v2.webp',

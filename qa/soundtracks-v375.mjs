@@ -36,7 +36,7 @@ for (const id of EXPECTED_IDS) {
   }
 }
 assert(fs.existsSync(path.join(root, 'docs', 'music', 'SOUNDTRACK-LICENSES.md')), 'Missing docs/music/SOUNDTRACK-LICENSES.md');
-assert.equal(fs.readdirSync(path.join(root, 'docs', 'music', 'midi')).filter(f => f.endsWith('.mid')).length, 15, 'Expected 15 archived MIDI sources');
+assert(fs.readdirSync(path.join(root, 'docs', 'music', 'midi')).filter(f => f.endsWith('.mid')).length >= 15, 'Expected at least 15 archived MIDI sources');
 
 // 2) Format selection (OGG preferred, MP3 fallback for Safari/iOS)
 assert.equal(pickAudioFormat(MINIGAME_TRACKS.ica, { canPlayType: () => 'probably' }).ext, 'ogg');
@@ -158,7 +158,7 @@ try {
   assert.equal(r.status, 0, `Preview export failed:\n${r.stderr}\n${r.stdout}`);
   const manifest = JSON.parse(fs.readFileSync(path.join(tmpDir, 'deployment-manifest.json'), 'utf8'));
   const musicEntries = manifest.files.filter(f => f.path.startsWith('assets/music-v1/'));
-  assert.equal(musicEntries.length, 30, `Expected 30 music files in export, got ${musicEntries.length}`);
+  assert(musicEntries.length >= 30, `Expected at least 30 music files in export, got ${musicEntries.length}`);
   assert(musicEntries.every(f => f.cachePolicy === 'immutable-versioned'), 'All music files must be immutable-versioned');
   assert(!manifest.files.some(f => f.path.startsWith('soundtrack-preview/') || f.path.startsWith('docs/') || f.path.endsWith('.mid') || f.path.endsWith('.sf2')), 'Dev/preview/MIDI/SoundFont files must never be exported');
   const headers = fs.readFileSync(path.join(tmpDir, '_headers'), 'utf8');

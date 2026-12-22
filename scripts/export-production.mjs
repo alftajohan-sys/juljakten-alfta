@@ -490,7 +490,9 @@ function buildHeadersFile(files, isStagingChannel) {
   const globalLines = [
     '/*',
     '  X-Content-Type-Options: nosniff',
-    '  Referrer-Policy: strict-origin-when-cross-origin'
+    '  X-Frame-Options: DENY',
+    '  Referrer-Policy: strict-origin-when-cross-origin',
+    '  Permissions-Policy: camera=(), microphone=(), geolocation=()'
   ];
   if (isStagingChannel) {
     globalLines.push('  X-Robots-Tag: noindex, nofollow');
