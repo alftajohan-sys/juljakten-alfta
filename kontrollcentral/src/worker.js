@@ -1,16 +1,26 @@
-/* Juljaktens Kontrollcentral — Cloudflare Worker (Ingestion API + Protected Admin API + Dashboard).
-   Strict separation between public ingestion (/api/ingest/event) and Cloudflare-Access-protected admin routes (/, /api/admin/*).
-   Zero persistent IP logging, zero PII storage, strict schema validation, idempotent D1 writes, and memory-only rate limiting. */
+/* Juljaktens Kontrollcentral — Production-Hardened Cloudflare Worker.
+   - Strict separation: public POST /api/ingest/event vs Cloudflare-Access-protected admin routes (/, /api/admin/*).
+   - Accepts text/plain (zero CORS OPTIONS preflights!) AND application/json, with strict Origin & schema validation.
+   - Enforces the 24–28 December 2026 (Europe/Stockholm) reporting period at BOTH ingestion and summary queries.
+   - Executes every event write inside an atomic D1 db.batch() transaction against idempotent WITHOUT ROWID source tables
+     so interrupted/concurrent requests can never drift aggregate counters.
+   - Distinguishes daily NEW browser profiles from daily ACTIVE unique browser profiles.
+   - Caches admin summary for 60s (invalidated immediately on prize/settings edits) to protect D1 read quotas. */
 
 import {
+  EVENT_WINDOW_START,
+  EVENT_WINDOW_END,
   EVENT_DAYS,
   MINIGAME_CATALOG,
   VALID_MISSION_IDS,
   VALID_EVENT_TYPES,
   FORBIDDEN_PII_KEYS,
   ACTIVE_WINDOW_MS,
+  LAST_SEEN_THROTTLE_MS,
+  SUMMARY_CACHE_TTL_MS,
   DEFAULT_RESERVE_PCT,
   toStockholmDayKey,
+  isWithinEventWindow,
   formatStockholmTimestamp,
   computePrizePlan,
 } from './constants.js';
@@ -23,10 +33,12 @@ const MAX_INGEST_BYTES = 1024;
 const MAX_ADMIN_BYTES = 4096;
 
 // Volatile per-isolate rate limiter (never persisted to D1 or logs).
-// Client IP is hashed in-memory with a short-lived hourly random salt and discarded automatically.
 const rateBuckets = new Map();
 let ephemeralSaltHour = -1;
 let ephemeralSaltKey = null;
+
+// Short-lived per-isolate summary cache to protect D1 Free row-read quotas.
+let summaryCache = null; // { summary, expiresAt, nowMs }
 
 async function ephemeralRateKey(rawIp, nowMs) {
   const hour = Math.floor(nowMs / 3600000);
@@ -53,8 +65,9 @@ function checkBucket(key, limit, windowMs, nowMs) {
   return true;
 }
 
-export function resetRateLimitsForTest() {
+export function resetWorkerCachesForTest() {
   rateBuckets.clear();
+  summaryCache = null;
 }
 
 function nowOf(env) {
@@ -133,13 +146,6 @@ function validateIngestPayload(data) {
   return null;
 }
 
-async function ensureDailyRow(db, dayKey) {
-  await db.prepare(
-    `INSERT OR IGNORE INTO daily_stats (day_key, unique_profiles, game_starts, completed_games, diplomas_reported)
-     VALUES (?, 0, 0, 0, 0)`
-  ).bind(dayKey).run();
-}
-
 async function handleIngest(request, env) {
   const ch = corsHeaders(request, env);
   if (request.method === 'OPTIONS') {
@@ -189,136 +195,197 @@ async function handleIngest(request, env) {
     return jsonRes({ ok: false, error: 'För många händelser för profilen.' }, 429, { ...ch, 'Retry-After': '60' });
   }
 
-  const db = env.DB;
   const dayKey = toStockholmDayKey(now);
-  await ensureDailyRow(db, dayKey);
-
-  // 1. Idempotently register or touch the browser profile
-  const insProf = await db.prepare(
-    `INSERT OR IGNORE INTO profiles (profile_id, first_seen_at, last_seen_at, first_day, started_count, completed_at, completed_day, diploma_count)
-     VALUES (?, ?, ?, ?, 0, NULL, NULL, 0)`
-  ).bind(data.profileId, now, now, dayKey).run();
-
-  if (insProf?.meta?.changes === 1) {
-    await db.prepare(
-      `UPDATE daily_stats SET unique_profiles = unique_profiles + 1 WHERE day_key = ?`
-    ).bind(dayKey).run();
-  } else {
-    await db.prepare(
-      `UPDATE profiles SET last_seen_at = CASE WHEN last_seen_at < ? THEN ? ELSE last_seen_at END WHERE profile_id = ?`
-    ).bind(now, now, data.profileId).run();
+  // Strictly restrict Christmas event recording to 24–28 December 2026 (Europe/Stockholm).
+  // Outside the window, return 202 accepted:false with ZERO D1 writes so clients don't retry endlessly.
+  if (!isWithinEventWindow(dayKey)) {
+    return jsonRes({ ok: true, accepted: false, reason: 'outside_event_window', dayKey }, 202, ch);
   }
 
-  let deduplicated = false;
+  const db = env.DB;
+  const throttleCutoff = now - LAST_SEEN_THROTTLE_MS;
 
-  // 2. Apply idempotent event-specific update
+  // Build ONE atomic D1 batch transaction (all statements succeed or roll back together).
+  // No denormalized counter columns exist; all summaries derive directly from idempotent source rows.
+  const stmts = [
+    // 1. Register profile if new (records first_day for Daily NEW browser profiles)
+    db.prepare(
+      `INSERT OR IGNORE INTO profiles (profile_id, first_seen_at, last_seen_at, first_day, completed_at, completed_day)
+       VALUES (?, ?, ?, ?, NULL, NULL)`
+    ).bind(data.profileId, now, now, dayKey),
+
+    // 2. Update last_seen_at at most once every 3 minutes (or immediately on heartbeat) to conserve indexed D1 writes
+    db.prepare(
+      data.event === 'heartbeat'
+        ? `UPDATE profiles SET last_seen_at = ? WHERE profile_id = ? AND last_seen_at < ?`
+        : `UPDATE profiles SET last_seen_at = ? WHERE profile_id = ? AND last_seen_at < ?`
+    ).bind(now, data.profileId, data.event === 'heartbeat' ? now : throttleCutoff),
+
+    // 3. Record daily ACTIVE unique browser profile (1 write max per profile per Stockholm day)
+    db.prepare(
+      `INSERT OR IGNORE INTO daily_active_profiles (day_key, profile_id) VALUES (?, ?)`
+    ).bind(dayKey, data.profileId),
+  ];
+
+  let eventStmtIndex = -1;
   if (data.event === 'start') {
-    const r = await db.prepare(
-      `INSERT OR IGNORE INTO game_starts (start_id, profile_id, day_key, created_at) VALUES (?, ?, ?, ?)`
-    ).bind(data.startId, data.profileId, dayKey, now).run();
-    if (r?.meta?.changes === 1) {
-      await db.prepare(`UPDATE profiles SET started_count = started_count + 1 WHERE profile_id = ?`).bind(data.profileId).run();
-      await db.prepare(`UPDATE daily_stats SET game_starts = game_starts + 1 WHERE day_key = ?`).bind(dayKey).run();
-    } else {
-      deduplicated = true;
-    }
+    eventStmtIndex = stmts.length;
+    stmts.push(
+      db.prepare(
+        `INSERT OR IGNORE INTO game_starts (start_id, profile_id, day_key, created_at) VALUES (?, ?, ?, ?)`
+      ).bind(data.startId, data.profileId, dayKey, now)
+    );
   } else if (data.event === 'minigame_complete') {
-    const r = await db.prepare(
-      `INSERT OR IGNORE INTO minigame_completions (profile_id, mission_id, day_key, completed_at) VALUES (?, ?, ?, ?)`
-    ).bind(data.profileId, data.missionId, dayKey, now).run();
-    if (r?.meta?.changes !== 1) deduplicated = true;
+    eventStmtIndex = stmts.length;
+    stmts.push(
+      db.prepare(
+        `INSERT OR IGNORE INTO minigame_completions (profile_id, mission_id, day_key, completed_at) VALUES (?, ?, ?, ?)`
+      ).bind(data.profileId, data.missionId, dayKey, now)
+    );
   } else if (data.event === 'game_complete') {
-    const r = await db.prepare(
-      `UPDATE profiles SET completed_at = ?, completed_day = ? WHERE profile_id = ? AND completed_at IS NULL`
-    ).bind(now, dayKey, data.profileId).run();
-    if (r?.meta?.changes === 1) {
-      await db.prepare(`UPDATE daily_stats SET completed_games = completed_games + 1 WHERE day_key = ?`).bind(dayKey).run();
-    } else {
-      deduplicated = true;
-    }
+    eventStmtIndex = stmts.length;
+    stmts.push(
+      db.prepare(
+        `UPDATE profiles SET completed_at = ?, completed_day = ? WHERE profile_id = ? AND completed_at IS NULL`
+      ).bind(now, dayKey, data.profileId)
+    );
   } else if (data.event === 'diploma_created') {
-    const r = await db.prepare(
-      `INSERT OR IGNORE INTO diploma_reports (profile_id, diploma_slot_id, day_key, created_at) VALUES (?, ?, ?, ?)`
-    ).bind(data.profileId, data.diplomaSlotId, dayKey, now).run();
-    if (r?.meta?.changes === 1) {
-      await db.prepare(`UPDATE profiles SET diploma_count = diploma_count + 1 WHERE profile_id = ?`).bind(data.profileId).run();
-      await db.prepare(`UPDATE daily_stats SET diplomas_reported = diplomas_reported + 1 WHERE day_key = ?`).bind(dayKey).run();
-    } else {
-      deduplicated = true;
-    }
+    eventStmtIndex = stmts.length;
+    stmts.push(
+      db.prepare(
+        `INSERT OR IGNORE INTO diploma_reports (profile_id, diploma_slot_id, day_key, created_at) VALUES (?, ?, ?, ?)`
+      ).bind(data.profileId, data.diplomaSlotId, dayKey, now)
+    );
   }
-  // heartbeat only updates profiles.last_seen_at above
 
-  return jsonRes({ ok: true, deduplicated }, 202, ch);
+  const results = await db.batch(stmts);
+  const deduplicated = eventStmtIndex >= 0 ? (results[eventStmtIndex]?.meta?.changes === 0) : false;
+
+  return jsonRes({ ok: true, accepted: true, deduplicated }, 202, ch);
 }
 
-async function buildSummary(db, now) {
+async function buildSummary(db, now, { bypassCache = false } = {}) {
+  const cacheTtl = SUMMARY_CACHE_TTL_MS;
+  if (!bypassCache && summaryCache && Math.abs(now - summaryCache.nowMs) < cacheTtl && now < summaryCache.expiresAt) {
+    return summaryCache.summary;
+  }
+
+  const todayKey = toStockholmDayKey(now);
+  const inEventWindow = isWithinEventWindow(todayKey);
   const activeCutoff = now - ACTIVE_WINDOW_MS;
 
-  const activeRow = await db.prepare(
-    `SELECT COUNT(*) AS cnt FROM profiles WHERE last_seen_at >= ?`
-  ).bind(activeCutoff).first();
+  // All KPIs, daily stats, and mini-game stats are strictly restricted to 2026-12-24 .. 2026-12-28 (Europe/Stockholm).
+  const [
+    activeRow,
+    profileTotRow,
+    startsTotRow,
+    diplomasTotRow,
+    dailyNewRes,
+    dailyActiveRes,
+    dailyStartsRes,
+    dailyCompletedRes,
+    dailyDiplomasRes,
+    mgRes,
+    pledgeRes,
+    settingRow,
+  ] = await Promise.all([
+    inEventWindow
+      ? db.prepare(
+          `SELECT COUNT(*) AS cnt FROM profiles
+           WHERE last_seen_at >= ? AND first_day BETWEEN ? AND ?`
+        ).bind(activeCutoff, EVENT_WINDOW_START, EVENT_WINDOW_END).first()
+      : Promise.resolve({ cnt: 0 }),
 
-  const totalsRow = await db.prepare(
-    `SELECT
-       COUNT(*) AS unique_profiles,
-       COALESCE(SUM(started_count), 0) AS total_starts,
-       SUM(CASE WHEN completed_at IS NOT NULL THEN 1 ELSE 0 END) AS completed_games,
-       COALESCE(SUM(diploma_count), 0) AS reported_diplomas
-     FROM profiles`
-  ).first();
+    db.prepare(
+      `SELECT
+         COUNT(*) AS unique_profiles,
+         SUM(CASE WHEN completed_day BETWEEN ? AND ? THEN 1 ELSE 0 END) AS completed_games
+       FROM profiles
+       WHERE first_day BETWEEN ? AND ?`
+    ).bind(EVENT_WINDOW_START, EVENT_WINDOW_END, EVENT_WINDOW_START, EVENT_WINDOW_END).first(),
 
-  const dailyRows = (await db.prepare(
-    `SELECT day_key, unique_profiles, game_starts, completed_games, diplomas_reported
-     FROM daily_stats
-     ORDER BY day_key ASC`
-  ).all())?.results || [];
-  const dailyMap = new Map(dailyRows.map((r) => [r.day_key, r]));
+    db.prepare(
+      `SELECT COUNT(*) AS cnt FROM game_starts WHERE day_key BETWEEN ? AND ?`
+    ).bind(EVENT_WINDOW_START, EVENT_WINDOW_END).first(),
 
-  const daily = EVENT_DAYS.map((d) => {
-    const row = dailyMap.get(d.key);
-    return {
-      dayKey: d.key,
-      label: d.label,
-      shortLabel: d.shortLabel,
-      uniqueProfiles: Number(row?.unique_profiles || 0),
-      gameStarts: Number(row?.game_starts || 0),
-      completedGames: Number(row?.completed_games || 0),
-      diplomasReported: Number(row?.diplomas_reported || 0),
-    };
-  });
+    db.prepare(
+      `SELECT COUNT(*) AS cnt FROM diploma_reports WHERE day_key BETWEEN ? AND ?`
+    ).bind(EVENT_WINDOW_START, EVENT_WINDOW_END).first(),
 
-  const mgRows = (await db.prepare(
-    `SELECT mission_id, COUNT(*) AS cnt FROM minigame_completions GROUP BY mission_id`
-  ).all())?.results || [];
-  const mgMap = new Map(mgRows.map((r) => [r.mission_id, Number(r.cnt || 0)]));
+    db.prepare(
+      `SELECT first_day AS day_key, COUNT(*) AS cnt FROM profiles
+       WHERE first_day BETWEEN ? AND ? GROUP BY first_day`
+    ).bind(EVENT_WINDOW_START, EVENT_WINDOW_END).all(),
 
+    db.prepare(
+      `SELECT day_key, COUNT(*) AS cnt FROM daily_active_profiles
+       WHERE day_key BETWEEN ? AND ? GROUP BY day_key`
+    ).bind(EVENT_WINDOW_START, EVENT_WINDOW_END).all(),
+
+    db.prepare(
+      `SELECT day_key, COUNT(*) AS cnt FROM game_starts
+       WHERE day_key BETWEEN ? AND ? GROUP BY day_key`
+    ).bind(EVENT_WINDOW_START, EVENT_WINDOW_END).all(),
+
+    db.prepare(
+      `SELECT completed_day AS day_key, COUNT(*) AS cnt FROM profiles
+       WHERE completed_day BETWEEN ? AND ? GROUP BY completed_day`
+    ).bind(EVENT_WINDOW_START, EVENT_WINDOW_END).all(),
+
+    db.prepare(
+      `SELECT day_key, COUNT(*) AS cnt FROM diploma_reports
+       WHERE day_key BETWEEN ? AND ? GROUP BY day_key`
+    ).bind(EVENT_WINDOW_START, EVENT_WINDOW_END).all(),
+
+    db.prepare(
+      `SELECT mission_id, COUNT(*) AS cnt FROM minigame_completions
+       WHERE day_key BETWEEN ? AND ? GROUP BY mission_id`
+    ).bind(EVENT_WINDOW_START, EVENT_WINDOW_END).all(),
+
+    db.prepare(
+      `SELECT id, company_name, gift_type, confirmed_qty, notes, created_at, updated_at
+       FROM prize_pledges
+       ORDER BY company_name COLLATE NOCASE ASC, created_at ASC`
+    ).all(),
+
+    db.prepare(`SELECT value FROM admin_settings WHERE key = 'reserve_pct'`).first(),
+  ]);
+
+  const toMap = (res) => new Map((res?.results || []).map((r) => [r.day_key, Number(r.cnt || 0)]));
+  const newMap = toMap(dailyNewRes);
+  const activeMap = toMap(dailyActiveRes);
+  const startsMap = toMap(dailyStartsRes);
+  const completedMap = toMap(dailyCompletedRes);
+  const diplomasMap = toMap(dailyDiplomasRes);
+
+  const daily = EVENT_DAYS.map((d) => ({
+    dayKey: d.key,
+    label: d.label,
+    shortLabel: d.shortLabel,
+    newProfiles: newMap.get(d.key) || 0,
+    activeProfiles: activeMap.get(d.key) || 0,
+    gameStarts: startsMap.get(d.key) || 0,
+    completedGames: completedMap.get(d.key) || 0,
+    diplomasReported: diplomasMap.get(d.key) || 0,
+  }));
+
+  const mgMap = new Map((mgRes?.results || []).map((r) => [r.mission_id, Number(r.cnt || 0)]));
   const minigames = MINIGAME_CATALOG.map((m) => ({
     id: m.id,
     name: m.name,
     completions: mgMap.get(m.id) || 0,
   }));
 
-  const pledgeRows = (await db.prepare(
-    `SELECT id, company_name, gift_type, confirmed_qty, notes, created_at, updated_at
-     FROM prize_pledges
-     ORDER BY company_name COLLATE NOCASE ASC, created_at ASC`
-  ).all())?.results || [];
-
-  const settingRow = await db.prepare(
-    `SELECT value FROM admin_settings WHERE key = 'reserve_pct'`
-  ).first();
-  const reservePct = settingRow ? Number(settingRow.value) : DEFAULT_RESERVE_PCT;
-
-  const uniqueProfiles = Number(totalsRow?.unique_profiles || 0);
-  const totalStarts = Number(totalsRow?.total_starts || 0);
-  const completedGames = Number(totalsRow?.completed_games || 0);
-  const reportedDiplomas = Number(totalsRow?.reported_diplomas || 0);
+  const uniqueProfiles = Number(profileTotRow?.unique_profiles || 0);
+  const completedGames = Number(profileTotRow?.completed_games || 0);
+  const totalStarts = Number(startsTotRow?.cnt || 0);
+  const reportedDiplomas = Number(diplomasTotRow?.cnt || 0);
   const completionRatePct = uniqueProfiles > 0
     ? Math.round((completedGames / uniqueProfiles) * 1000) / 10
     : 0;
 
-  const pledges = pledgeRows.map((r) => ({
+  const reservePct = settingRow ? Number(settingRow.value) : DEFAULT_RESERVE_PCT;
+  const pledges = (pledgeRes?.results || []).map((r) => ({
     id: r.id,
     companyName: r.company_name,
     giftType: r.gift_type,
@@ -330,9 +397,15 @@ async function buildSummary(db, now) {
   const totalConfirmedGifts = pledges.reduce((sum, p) => sum + p.confirmedQty, 0);
   const prizePlan = computePrizePlan(reportedDiplomas, totalConfirmedGifts, reservePct);
 
-  return {
+  const summary = {
     mode: 'live',
     timezone: 'Europe/Stockholm',
+    reportingPeriod: {
+      start: EVENT_WINDOW_START,
+      end: EVENT_WINDOW_END,
+      currentDayKey: todayKey,
+      active: inEventWindow,
+    },
     updatedAtIso: new Date(now).toISOString(),
     updatedAtLabel: formatStockholmTimestamp(now),
     kpis: {
@@ -350,11 +423,13 @@ async function buildSummary(db, now) {
       pledges,
     },
   };
+
+  summaryCache = { summary, nowMs: now, expiresAt: now + cacheTtl };
+  return summary;
 }
 
 function csvCell(v) {
   let s = String(v ?? '');
-  // Neutralize spreadsheet formula injection
   if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   if (/[;"\r\n,]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
   return s;
@@ -366,27 +441,27 @@ export function buildSummaryCsv(summary) {
 
   row('Juljaktens Kontrollcentral — Statistikexport');
   row('Läge', summary.mode === 'synthetic' ? 'SYNTETISK FÖRHANDSVISNING (EXEMPELDATA)' : 'Produktion (live)');
-  row('Tidszon', 'Europe/Stockholm');
+  row('Rapportperiod', '2026-12-24 – 2026-12-28 (Europe/Stockholm)');
   row('Senast uppdaterad', summary.updatedAtLabel);
   lines.push('');
 
-  row('ÖVERSIKT', 'Värde', 'Notering');
-  row('Uppskattat aktiva sessioner (senaste 15 min)', summary.kpis.activeSessions15m, 'Baserat på aktiv flik med 10-minuters heartbeat');
-  row('Unika deltagande webbläsarprofiler', summary.kpis.uniqueProfiles, 'Ej samma som unika personer (syskon kan dela enhet)');
-  row('Totalt antal spelstarter', summary.kpis.totalStarts, 'Idempotenta spelstarter');
+  row('ÖVERSIKT (24–28 DECEMBER 2026)', 'Värde', 'Notering');
+  row('Uppskattat aktiva sessioner (senaste 15 min)', summary.kpis.activeSessions15m, 'Endast under pågående evenemangsperiod (aktiv flik)');
+  row('Totalt unika deltagande webbläsarprofiler', summary.kpis.uniqueProfiles, 'Ej samma som unika personer (syskon kan dela enhet)');
+  row('Totalt antal spelstarter', summary.kpis.totalStarts, 'Idempotenta spelstarter under 24–28 dec');
   row('Slutförda spel', summary.kpis.completedGames, 'Profiler som klarat alla 16 uppdrag och finalen');
-  row('Slutförandegrad (%)', `${summary.kpis.completionRatePct}%`, 'Slutförda spel / unika profiler');
+  row('Slutförandegrad (%)', `${summary.kpis.completionRatePct}%`, 'Slutförda spel / unika webbläsarprofiler');
   row('Rapporterade enskilda diplom (inkl. syskon)', summary.kpis.reportedDiplomas, 'Räknar nya syskondiplom separat; omtryck/stavningsändringar räknas ej dubbelt');
   lines.push('');
 
-  row('DAGLIG STATISTIK (24–28 DECEMBER, EUROPE/STOCKHOLM)');
-  row('Datum', 'Unika webbläsarprofiler', 'Spelstarter', 'Slutförda spel', 'Rapporterade diplom');
+  row('DAGLIG STATISTIK (24–28 DECEMBER 2026, EUROPE/STOCKHOLM)');
+  row('Datum', 'Nya webbläsarprofiler', 'Aktiva unika webbläsarprofiler', 'Spelstarter', 'Slutförda spel', 'Rapporterade diplom');
   for (const d of summary.daily) {
-    row(d.label, d.uniqueProfiles, d.gameStarts, d.completedGames, d.diplomasReported);
+    row(d.label, d.newProfiles, d.activeProfiles, d.gameStarts, d.completedGames, d.diplomasReported);
   }
   lines.push('');
 
-  row('SLUTFÖRDA MINISPEL');
+  row('SLUTFÖRDA MINISPEL (24–28 DEC)');
   row('Minispel', 'ID', 'Antal slutföranden');
   for (const m of summary.minigames) {
     row(m.name, m.id, m.completions);
@@ -469,12 +544,13 @@ async function handleAdmin(request, env, url) {
   }
 
   if (url.pathname === '/api/admin/summary' && request.method === 'GET') {
-    const summary = await buildSummary(db, now);
+    const force = url.searchParams.get('fresh') === '1';
+    const summary = await buildSummary(db, now, { bypassCache: force });
     return jsonRes(summary, 200);
   }
 
   if (url.pathname === '/api/admin/export.csv' && request.method === 'GET') {
-    const summary = await buildSummary(db, now);
+    const summary = await buildSummary(db, now, { bypassCache: true });
     const csv = buildSummaryCsv(summary);
     const stamp = toStockholmDayKey(now);
     return new Response(csv, {
@@ -490,7 +566,7 @@ async function handleAdmin(request, env, url) {
   }
 
   if (url.pathname === '/api/admin/prizes' && request.method === 'GET') {
-    const summary = await buildSummary(db, now);
+    const summary = await buildSummary(db, now, { bypassCache: true });
     return jsonRes({ ok: true, prizes: summary.prizes }, 200);
   }
 
@@ -504,7 +580,8 @@ async function handleAdmin(request, env, url) {
       `INSERT INTO prize_pledges (id, company_name, gift_type, confirmed_qty, notes, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)`
     ).bind(id, v.companyName, v.giftType, v.confirmedQty, v.notes, now, now).run();
-    const summary = await buildSummary(db, now);
+    summaryCache = null;
+    const summary = await buildSummary(db, now, { bypassCache: true });
     return jsonRes({ ok: true, id, summary }, 201);
   }
 
@@ -520,13 +597,15 @@ async function handleAdmin(request, env, url) {
         `UPDATE prize_pledges SET company_name = ?, gift_type = ?, confirmed_qty = ?, notes = ?, updated_at = ? WHERE id = ?`
       ).bind(v.companyName, v.giftType, v.confirmedQty, v.notes, now, id).run();
       if (!r?.meta?.changes) return jsonRes({ ok: false, error: 'Posten hittades inte.' }, 404);
-      const summary = await buildSummary(db, now);
+      summaryCache = null;
+      const summary = await buildSummary(db, now, { bypassCache: true });
       return jsonRes({ ok: true, summary }, 200);
     }
     if (request.method === 'DELETE') {
       const r = await db.prepare(`DELETE FROM prize_pledges WHERE id = ?`).bind(id).run();
       if (!r?.meta?.changes) return jsonRes({ ok: false, error: 'Posten hittades inte.' }, 404);
-      const summary = await buildSummary(db, now);
+      summaryCache = null;
+      const summary = await buildSummary(db, now, { bypassCache: true });
       return jsonRes({ ok: true, summary }, 200);
     }
   }
@@ -543,7 +622,8 @@ async function handleAdmin(request, env, url) {
       `INSERT INTO admin_settings (key, value, updated_at) VALUES ('reserve_pct', ?, ?)
        ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
     ).bind(String(rounded), now).run();
-    const summary = await buildSummary(db, now);
+    summaryCache = null;
+    const summary = await buildSummary(db, now, { bypassCache: true });
     return jsonRes({ ok: true, summary }, 200);
   }
 
@@ -553,7 +633,6 @@ async function handleAdmin(request, env, url) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    // Strict route separation: ONLY /api/ingest/event is public; everything else is private admin.
     if (url.pathname === '/api/ingest/event') {
       return handleIngest(request, env);
     }

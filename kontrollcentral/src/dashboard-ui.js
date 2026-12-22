@@ -6,13 +6,13 @@ import { EVENT_DAYS, MINIGAME_CATALOG, computePrizePlan, formatStockholmTimestam
 
 export function createSyntheticPreviewData(now = Date.now()) {
   const daily = [
-    { dayKey: EVENT_DAYS[0].key, label: EVENT_DAYS[0].label, shortLabel: EVENT_DAYS[0].shortLabel, uniqueProfiles: 486, gameStarts: 612, completedGames: 318, diplomasReported: 412 },
-    { dayKey: EVENT_DAYS[1].key, label: EVENT_DAYS[1].label, shortLabel: EVENT_DAYS[1].shortLabel, uniqueProfiles: 238, gameStarts: 310, completedGames: 164, diplomasReported: 215 },
-    { dayKey: EVENT_DAYS[2].key, label: EVENT_DAYS[2].label, shortLabel: EVENT_DAYS[2].shortLabel, uniqueProfiles: 142, gameStarts: 184, completedGames: 98,  diplomasReported: 129 },
-    { dayKey: EVENT_DAYS[3].key, label: EVENT_DAYS[3].label, shortLabel: EVENT_DAYS[3].shortLabel, uniqueProfiles: 79,  gameStarts: 102, completedGames: 54,  diplomasReported: 68 },
-    { dayKey: EVENT_DAYS[4].key, label: EVENT_DAYS[4].label, shortLabel: EVENT_DAYS[4].shortLabel, uniqueProfiles: 41,  gameStarts: 55,  completedGames: 29,  diplomasReported: 37 },
+    { dayKey: EVENT_DAYS[0].key, label: EVENT_DAYS[0].label, shortLabel: EVENT_DAYS[0].shortLabel, newProfiles: 486, activeProfiles: 486, gameStarts: 612, completedGames: 318, diplomasReported: 412 },
+    { dayKey: EVENT_DAYS[1].key, label: EVENT_DAYS[1].label, shortLabel: EVENT_DAYS[1].shortLabel, newProfiles: 238, activeProfiles: 342, gameStarts: 310, completedGames: 164, diplomasReported: 215 },
+    { dayKey: EVENT_DAYS[2].key, label: EVENT_DAYS[2].label, shortLabel: EVENT_DAYS[2].shortLabel, newProfiles: 142, activeProfiles: 229, gameStarts: 184, completedGames: 98,  diplomasReported: 129 },
+    { dayKey: EVENT_DAYS[3].key, label: EVENT_DAYS[3].label, shortLabel: EVENT_DAYS[3].shortLabel, newProfiles: 79,  activeProfiles: 131, gameStarts: 102, completedGames: 54,  diplomasReported: 68 },
+    { dayKey: EVENT_DAYS[4].key, label: EVENT_DAYS[4].label, shortLabel: EVENT_DAYS[4].shortLabel, newProfiles: 41,  activeProfiles: 74,  gameStarts: 55,  completedGames: 29,  diplomasReported: 37 },
   ];
-  const uniqueProfiles = daily.reduce((s, d) => s + d.uniqueProfiles, 0);
+  const uniqueProfiles = daily.reduce((s, d) => s + d.newProfiles, 0);
   const totalStarts = daily.reduce((s, d) => s + d.gameStarts, 0);
   const completedGames = daily.reduce((s, d) => s + d.completedGames, 0);
   const reportedDiplomas = daily.reduce((s, d) => s + d.diplomasReported, 0);
@@ -41,6 +41,7 @@ export function createSyntheticPreviewData(now = Date.now()) {
   return {
     mode: 'synthetic',
     timezone: 'Europe/Stockholm',
+    reportingPeriod: { start: '2026-12-24', end: '2026-12-28', currentDayKey: '2026-12-24', active: true },
     updatedAtIso: new Date(now).toISOString(),
     updatedAtLabel: formatStockholmTimestamp(now),
     kpis: {
@@ -184,9 +185,10 @@ button,input,select,textarea{font:inherit}
 
 .kc-chart{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;align-items:end;height:155px;padding:12px 6px 4px;margin-bottom:14px;background:rgba(6,16,13,.45);border-radius:12px;border:1px solid rgba(230,194,113,.12)}
 .kc-bar-col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:5px}
-.kc-bar-pair{display:flex;align-items:flex-end;gap:4px;height:102px;width:100%;justify-content:center}
-.kc-bar{width:16px;min-height:3px;border-radius:5px 5px 2px 2px;transition:height .35s ease}
-.kc-bar-prof{background:linear-gradient(180deg,#5eb898,#2c765c)}
+.kc-bar-pair{display:flex;align-items:flex-end;gap:3px;height:102px;width:100%;justify-content:center}
+.kc-bar{width:13px;min-height:3px;border-radius:4px 4px 2px 2px;transition:height .35s ease}
+.kc-bar-new{background:linear-gradient(180deg,#5eb898,#2c765c)}
+.kc-bar-act{background:linear-gradient(180deg,#68a8d8,#34678f)}
 .kc-bar-dip{background:linear-gradient(180deg,var(--gold-bright),#c08f38)}
 .kc-bar-num{font-size:11px;font-variant-numeric:tabular-nums;color:var(--ink-muted)}
 .kc-bar-day{font-size:11.5px;font-weight:700;color:var(--gold);text-align:center}
@@ -249,16 +251,17 @@ ${previewMode ? `<div class="kc-synthetic-banner" role="status"><span>Syntetisk 
       <p class="kc-sub">Anonym översikt över julevenemanget 24–28 december 2026 samt prisplanering för medverkande företag.</p>
       <div class="kc-meta-row">
         <span class="kc-pill">${adminBadge}</span>
-        <span class="kc-pill">Tidszon: <strong>Europe/Stockholm</strong></span>
+        <span class="kc-pill">Rapportperiod: <strong>24–28 dec 2026 (Europe/Stockholm)</strong></span>
+        <span class="kc-pill" id="kcWindowPill">Status: <strong>—</strong></span>
         <span class="kc-pill">Senast uppdaterad: <strong id="kcUpdated">—</strong></span>
       </div>
     </div>
     <div class="kc-controls">
       <select id="kcAutoRefresh" class="kc-select" aria-label="Automatisk uppdatering">
         <option value="0">Auto-uppdatering: Av</option>
-        <option value="30000">Var 30:e sekund</option>
-        <option value="60000" selected>Varje minut</option>
-        <option value="120000">Varannan minut</option>
+        <option value="60000">Varje minut</option>
+        <option value="120000" selected>Varannan minut (rek.)</option>
+        <option value="300000">Var 5:e minut</option>
       </select>
       <button type="button" class="kc-btn" id="kcRefreshBtn">↻ Uppdatera nu</button>
       <button type="button" class="kc-btn kc-btn-gold" id="kcExportBtn">⬇ Exportera CSV</button>
@@ -305,7 +308,8 @@ ${previewMode ? `<div class="kc-synthetic-banner" role="status"><span>Syntetisk 
         <span class="kc-panel-sub">Europe/Stockholm (CET)</span>
       </div>
       <div class="kc-legend">
-        <span><i style="background:#4aa482"></i>Unika webbläsarprofiler</span>
+        <span><i style="background:#4aa482"></i>Nya webbläsarprofiler</span>
+        <span><i style="background:#5393c4"></i>Aktiva unika profiler (inkl. återkommande)</span>
         <span><i style="background:#e6c271"></i>Rapporterade diplom</span>
       </div>
       <div class="kc-chart" id="kcDailyChart" aria-hidden="true"></div>
@@ -314,7 +318,8 @@ ${previewMode ? `<div class="kc-synthetic-banner" role="status"><span>Syntetisk 
           <thead>
             <tr>
               <th>Datum</th>
-              <th class="num">Profiler</th>
+              <th class="num" title="Webbläsarprofiler som deltog för allra första gången denna dag">Nya profiler</th>
+              <th class="num" title="Unika webbläsarprofiler med aktivitet denna dag (nya + återkommande)">Aktiva profiler</th>
               <th class="num">Starter</th>
               <th class="num">Slutförda</th>
               <th class="num">Diplom</th>
@@ -453,6 +458,13 @@ ${previewMode ? `<div class="kc-synthetic-banner" role="status"><span>Syntetisk 
   function render(data) {
     state = data;
     $('kcUpdated').textContent = data.updatedAtLabel || '—';
+    const wp = $('kcWindowPill');
+    if (wp) {
+      const active = data.reportingPeriod?.active;
+      wp.innerHTML = PREVIEW_MODE
+        ? 'Periodstatus: <strong>Simulerad julafton (exempel)</strong>'
+        : (active ? 'Periodstatus: <strong>Pågående (24–28 dec)</strong>' : 'Periodstatus: <strong>Utanför 24–28 dec (endast perioddata visas)</strong>');
+    }
     $('kpiActive').textContent = fmt(data.kpis.activeSessions15m);
     $('kpiProfiles').textContent = fmt(data.kpis.uniqueProfiles);
     $('kpiStarts').textContent = fmt(data.kpis.totalStarts);
@@ -460,16 +472,18 @@ ${previewMode ? `<div class="kc-synthetic-banner" role="status"><span>Syntetisk 
     $('kpiRate').textContent = Number(data.kpis.completionRatePct || 0).toLocaleString('sv-SE', { maximumFractionDigits: 1 }) + ' %';
     $('kpiDiplomas').textContent = fmt(data.kpis.reportedDiplomas);
 
-    // Daily chart & table
-    const maxDaily = Math.max(1, ...data.daily.map((d) => Math.max(d.uniqueProfiles, d.diplomasReported)));
+    // Daily chart & table (distinguishes Daily NEW vs Daily ACTIVE unique browser profiles)
+    const maxDaily = Math.max(1, ...data.daily.map((d) => Math.max(d.newProfiles, d.activeProfiles, d.diplomasReported)));
     $('kcDailyChart').innerHTML = data.daily.map((d) => {
-      const hProf = Math.max(3, Math.round((d.uniqueProfiles / maxDaily) * 96));
+      const hNew = Math.max(3, Math.round((d.newProfiles / maxDaily) * 96));
+      const hAct = Math.max(3, Math.round((d.activeProfiles / maxDaily) * 96));
       const hDip = Math.max(3, Math.round((d.diplomasReported / maxDaily) * 96));
       return '<div class="kc-bar-col">'
-        + '<div class="kc-bar-num">' + fmt(d.uniqueProfiles) + ' / ' + fmt(d.diplomasReported) + '</div>'
+        + '<div class="kc-bar-num" title="Nya / Aktiva / Diplom">' + fmt(d.newProfiles) + ' / ' + fmt(d.activeProfiles) + '</div>'
         + '<div class="kc-bar-pair">'
-        + '<div class="kc-bar kc-bar-prof" style="height:' + hProf + 'px" title="Profiler: ' + d.uniqueProfiles + '"></div>'
-        + '<div class="kc-bar kc-bar-dip" style="height:' + hDip + 'px" title="Diplom: ' + d.diplomasReported + '"></div>'
+        + '<div class="kc-bar kc-bar-new" style="height:' + hNew + 'px" title="Nya webbläsarprofiler: ' + d.newProfiles + '"></div>'
+        + '<div class="kc-bar kc-bar-act" style="height:' + hAct + 'px" title="Aktiva unika profiler: ' + d.activeProfiles + '"></div>'
+        + '<div class="kc-bar kc-bar-dip" style="height:' + hDip + 'px" title="Rapporterade diplom: ' + d.diplomasReported + '"></div>'
         + '</div>'
         + '<div class="kc-bar-day">' + esc(d.shortLabel) + '</div>'
         + '</div>';
@@ -477,7 +491,8 @@ ${previewMode ? `<div class="kc-synthetic-banner" role="status"><span>Syntetisk 
 
     $('kcDailyBody').innerHTML = data.daily.map((d) =>
       '<tr><td>' + esc(d.label) + '</td>'
-      + '<td class="num">' + fmt(d.uniqueProfiles) + '</td>'
+      + '<td class="num">' + fmt(d.newProfiles) + '</td>'
+      + '<td class="num">' + fmt(d.activeProfiles) + '</td>'
       + '<td class="num">' + fmt(d.gameStarts) + '</td>'
       + '<td class="num">' + fmt(d.completedGames) + '</td>'
       + '<td class="num"><strong>' + fmt(d.diplomasReported) + '</strong></td></tr>'
@@ -527,7 +542,7 @@ ${previewMode ? `<div class="kc-synthetic-banner" role="status"><span>Syntetisk 
     }
   }
 
-  async function loadSummary() {
+  async function loadSummary(forceFresh = false) {
     if (PREVIEW_MODE) {
       const nowStr = new Intl.DateTimeFormat('sv-SE', {
         timeZone: 'Europe/Stockholm', year:'numeric', month:'2-digit', day:'2-digit',
@@ -539,7 +554,7 @@ ${previewMode ? `<div class="kc-synthetic-banner" role="status"><span>Syntetisk 
       return;
     }
     try {
-      const res = await fetch('/api/admin/summary', { credentials: 'same-origin', cache: 'no-store' });
+      const res = await fetch('/api/admin/summary' + (forceFresh ? '?fresh=1' : ''), { credentials: 'same-origin', cache: 'no-store' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
       render(data);
@@ -693,8 +708,8 @@ ${previewMode ? `<div class="kc-synthetic-banner" role="status"><span>Syntetisk 
     r('Slutförandegrad (%)', state.kpis.completionRatePct + '%');
     r('Rapporterade diplom (inkl. syskon)', state.kpis.reportedDiplomas);
     lines.push('');
-    r('DAGLIG STATISTIK (24-28 DEC)', 'Profiler', 'Starter', 'Slutförda', 'Diplom');
-    for (const d of state.daily) r(d.label, d.uniqueProfiles, d.gameStarts, d.completedGames, d.diplomasReported);
+    r('DAGLIG STATISTIK (24-28 DEC 2026)', 'Nya webbläsarprofiler', 'Aktiva unika profiler', 'Starter', 'Slutförda', 'Diplom');
+    for (const d of state.daily) r(d.label, d.newProfiles, d.activeProfiles, d.gameStarts, d.completedGames, d.diplomasReported);
     lines.push('');
     r('MINISPEL', 'ID', 'Slutföranden');
     for (const m of state.minigames) r(m.name, m.id, m.completions);
@@ -722,7 +737,7 @@ ${previewMode ? `<div class="kc-synthetic-banner" role="status"><span>Syntetisk 
   });
 
   $('kcRefreshBtn').addEventListener('click', () => {
-    loadSummary();
+    loadSummary(true);
     toast(PREVIEW_MODE ? 'Uppdaterade förhandsvisningens tidsstämpel.' : 'Statistik uppdaterad.');
   });
 

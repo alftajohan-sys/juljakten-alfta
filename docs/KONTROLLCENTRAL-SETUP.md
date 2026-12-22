@@ -1,104 +1,102 @@
-# Juljaktens Kontrollcentral — Cloudflare Workers, D1 & Access Setup Guide
+# Juljaktens Kontrollcentral — Production-Hardened Cloudflare Workers, D1 & Access Setup Guide
 
-> **Review status:** Public production telemetry is **disabled** (`endpoint: null`) in `v394.html`. Do **not** activate production tracking or deploy the final Christmas Eve game until Johan explicitly approves.
+> **Activation gate:** Public production telemetry is **disabled** (`endpoint: null`) in `v396.html`. Do **not** deploy the Worker, activate live tracking, or deploy the final Christmas Eve game until Johan explicitly approves.
 
-## 1. Architecture & Privacy Summary
+## 1. Architecture & Production-Readiness Guarantees
 
-- **Separate Worker & D1 database (`kontrollcentral/`):** Keeps all event analytics and prize planning completely outside the static game bundle (`dist/`).
 - **Strict endpoint separation:**
-  - **Public ingestion only:** `POST /api/ingest/event` (CORS-restricted to the approved production Pages origin, strict 1 KB JSON allowlist, ephemeral in-memory rate limiting, zero IP storage).
-  - **Private administration (Cloudflare Access + Worker JWT verification):** `/`, `/api/admin/summary`, `/api/admin/export.csv`, `/api/admin/prizes`, `/api/admin/settings`. Fails closed (`401`/`403`/`503`) if Cloudflare Access is unconfigured or if the signed JWT does not match Johan's email and Application AUD tag.
-- **Privacy by design:**
-  - Strictly opt-in consent on the title screen; declining or ignoring causes **zero** telemetry calls and **zero** restriction on gameplay or diploma creation.
-  - **Zero PII transmitted or stored:** never sends children's names, actual diploma reference codes (`JJ26-...`), email addresses, device fingerprints, or persistent IP addresses.
-  - **Anti-inflation & idempotency:** Refreshes, retries, diploma reprints, and spelling corrections reuse opaque IDs (`startId`, `(profileId, missionId)`, `(profileId, diplomaSlotId)`) so counts never inflate, while each newly added sibling diploma receives its own opaque `telemetrySlotId` and counts individually.
-  - **Automatic exclusion:** `?dev=1`, company previews, staging hosts, GitHub Pages dev builds, `localhost`, and automated QA (`navigator.webdriver` / headless browsers) are excluded automatically.
-  - **Fault isolation:** Telemetry uses fire-and-forget async requests with a 4-second abort timeout; any failure is silently ignored and can never interrupt gameplay or diploma generation.
+  - **Public ingestion only:** `POST /api/ingest/event` (CORS origin allowlist, 1 KB strict JSON allowlist, explicit PII rejection, volatile hourly-salted in-memory rate limiting, zero IP storage).
+  - **Preflight-free browser requests:** `adventure/telemetry-v2.js` sends JSON using CORS-safelisted `Content-Type: text/plain;charset=UTF-8`, generating **0 browser `OPTIONS` preflight requests** (the Worker still supports `application/json` + `OPTIONS` fallback).
+  - **Private administration (Cloudflare Access + Worker RS256 JWT verification):** `/`, `/api/admin/summary`, `/api/admin/export.csv`, `/api/admin/prizes`, `/api/admin/settings`. Fails closed (`401`/`403`/`503`) if Access is unconfigured or if the token does not match Johan's email and AUD tag.
+- **Atomic & drift-free D1 storage (`kontrollcentral/schema.sql`):**
+  - Every ingestion request executes inside a single atomic **`db.batch()` SQLite transaction** against idempotent `WITHOUT ROWID` source-of-truth tables (`profiles`, `daily_active_profiles`, `game_starts`, `minigame_completions`, `diploma_reports`).
+  - There are **no separate denormalized counter columns** that can drift during interrupted or concurrent requests.
+- **Ack-gated client delivery with bounded retries (`adventure/telemetry-v2.js`):**
+  - Events are **never** marked acknowledged in `localStorage` until the server returns HTTP `2xx`.
+  - Transient network/5xx/429 failures remain in a bounded local `pending` queue (max 32 entries) with **stable idempotent IDs** (`startId`, `missionId`, `diplomaSlotId`) and exponential backoff (`15s`, `60s`, `180s`, max 4 attempts), automatically flushing on `online` / tab visibility without duplicating server counts.
+- **Reporting period enforcement (24–28 December 2026, `Europe/Stockholm`):**
+  - Both ingestion (`handleIngest`) and reporting queries (`buildSummary`) strictly enforce `2026-12-24` through `2026-12-28` in `Europe/Stockholm`. Events outside this window write **0 rows** to D1 and never appear in event totals.
+- **Daily profile clarity:**
+  - Explicitly separates **Nya webbläsarprofiler** (first seen on that Stockholm date, `profiles.first_day`) from **Aktiva unika webbläsarprofiler** (unique profiles with any activity on that date including returning players, `daily_active_profiles`), and labels browser profiles separately from individual people.
+- **Privacy & fault isolation:**
+  - Opt-in consent on `#julStart`; declining/ignoring sends zero requests and imposes zero restrictions on gameplay or diplomas.
+  - Zero names, actual diploma reference codes (`JJ26-...`), emails, fingerprints, or persisted IPs.
+  - Excludes `?dev=1`, staging hosts, GitHub Pages dev builds, company previews, `localhost`, and automated QA (`webdriver` / headless).
 
 ---
 
-## 2. Capacity & Cloudflare Plan Verification (400 Concurrent Players & 2,000 Launch Burst)
+## 2. Verified Cloudflare Quota Estimates (Indexed Writes, Refresh Frequency & Zero Preflights)
 
-### Verified Cloudflare Plan Limits
+### Applicable Cloudflare Plan Limits
 
 | Service | Free Tier Limit | Workers Paid ($5/month) |
 |---|---|---|
-| **Cloudflare Workers** | 100,000 requests/day, 10 ms CPU/req | 10,000,000 requests/month included |
-| **Cloudflare D1 (SQLite)** | 5,000,000 rows read/day, 100,000 rows written/day, 500 MB/DB | 25B rows read/mo, 50M rows written/mo, 5 GB |
-| **Cloudflare Zero Trust Access** | 50 users/seats ($0) — Johan needs 1 seat | $7/user/mo above 50 seats |
+| **Cloudflare Workers** | **100,000 requests/day**, 10 ms CPU/req | 10,000,000 requests/month included |
+| **Cloudflare D1 (SQLite)** | **5,000,000 rows read/day**, **100,000 rows written/day**, 500 MB/DB | 25B rows read/mo, 50M rows written/mo, 5 GB |
+| **Cloudflare Zero Trust Access** | **50 users/seats ($0)** — Johan uses 1 seat | $7/user/mo above 50 seats |
 
-### Expected Event Load Calculation
+### Exact Indexed D1 Write Accounting (D1 meters table writes + every updated secondary index!)
 
-Per full player playthrough (~45 minutes active tab visibility):
-- `start`: 1 request (idempotent per genuine start)
-- `heartbeat`: 1 request every 10 minutes while `document.visibilityState === 'visible'` → ~4 requests
-- `minigame_complete`: up to 16 requests (1 per unique mini-game per browser profile)
-- `game_complete`: 1 request (idempotent per profile)
-- `diploma_created`: ~1.3 requests average (including sibling diplomas)
-- **Total per full completion:** ~23–24 requests; ~8 requests for partial sessions.
+Every event table uses `WITHOUT ROWID` and **zero redundant secondary indexes** (only `idx_profiles_last_seen` exists on `profiles.last_seen_at`, and `last_seen_at` updates are write-throttled to at most once every **3 minutes** during gameplay — still exact for a 15-minute active window!):
 
-| Scenario | Worker Requests | D1 Rows Written (~1.6/req) | D1 Rows Read (indexed) | % of Cloudflare Free Daily Quota |
-|---|---|---|---|---|
-| **400 concurrent players (1-hour peak)** | ~10,000 req/hr (~2.8 req/s) | ~16,000 writes/hr | ~400–2,000 rows/refresh | **10% req / 16% writes** |
-| **Christmas Eve launch day (2,000 profiles: 1,200 full + 800 partial)** | ~35,200 req/day | ~56,300 writes/day | ~1.5M reads/day (1-min auto-refresh × 12 h) | **35% req / 56% writes / 30% reads** |
-| **Safe Free-tier ceiling before upgrading** | ~85,000 req/day (~3,500–4,000 daily profiles) | ~90,000 writes/day | 5,000,000 reads/day | Upgrade to Workers Paid ($5/mo) only if viral traffic exceeds ~3,500 daily players |
+| Event | Avg Count (Full 45-min Session) | Worker Requests (incl. Preflight) | Exact Indexed D1 Rows Written |
+|---|---:|---:|---:|
+| `start` (first event of day) | 1 | 1 (0 preflight via `text/plain`) | `profiles` insert (1 table + 1 `last_seen` idx = 2) + `daily_active_profiles` (1) + `game_starts` (1) = **4** |
+| `minigame_complete` | 16 | 16 (0 preflight) | `minigame_completions` (1 × 16 = 16) + throttled `last_seen_at` (~10 × 2 = 20) = **36** |
+| `heartbeat` (every 10 min, visible tab only) | ~4 | 4 (0 preflight) | Only writes if `last_seen_at` > 3 min old (~2 × 2) = **4** |
+| `game_complete` | 1 | 1 (0 preflight) | `profiles` update (1 table write; no secondary index on `completed_day`) = **1** |
+| `diploma_created` (incl. siblings) | ~1.3 | 1.3 (0 preflight) | `diploma_reports` (1 × 1.3) = **1.3** |
+| **Total per full completion** | **~23.3 events** | **~23.3 reqs (0 OPTIONS)** | **~46.3 indexed D1 writes** |
+| **Total per partial session (~3 mini-games)** | **~6 events** | **~6 reqs (0 OPTIONS)** | **~13 indexed D1 writes** |
 
-- **Note on hard Free-tier caps:** If a Free-tier daily D1 cap were ever reached, D1 returns an error for telemetry writes until 00:00 UTC, while the game itself continues running at 100% speed with zero player-visible errors.
+*(Browser preflight note: Using `Content-Type: text/plain;charset=UTF-8` eliminates ~2,000–6,000 `OPTIONS` preflight Worker requests/day that `application/json` would otherwise trigger across browsers.)*
+
+### Dashboard Read Accounting (API Refresh Frequency & 60s Server Cache)
+
+Each uncached `GET /api/admin/summary` scans the 5-day source tables (for 2,000 Christmas Eve profiles: ~2,000 `profiles` + ~2,500 `daily_active_profiles` + ~2,400 `game_starts` + ~22,000 `minigame_completions` + ~1,600 `diploma_reports` + ~20 `prize_pledges` ≈ **~30,500 D1 rows read per uncached refresh**).
+- The Worker caches the summary in memory for **60 seconds** (invalidated immediately on prize/settings edits and bypassed only on manual `Uppdatera nu`).
+- Default auto-refresh is **2 minutes (`120s`, recommended)**; options are `Av`, `1 min`, `2 min`, `5 min`.
+
+### Scenario Capacity Matrix vs. Cloudflare Free Tier
+
+| Scenario | Worker Requests | Indexed D1 Rows Written | D1 Rows Read (Dashboard @ 2-min refresh) | Free Tier Status |
+|---|---:|---:|---:|---|
+| **400 concurrent players (1-hour peak)** | ~9,500 req/hr (~2.6 req/s, 0 OPTIONS) | ~18,500 writes/hr | ~30 refreshes × ~12k rows = ~360k reads/hr | **Well inside Free Tier** (9.5% req, 18.5% writes, 7.2% reads) |
+| **Christmas Eve — 1,000 profiles** (600 full + 400 partial, 4h dashboard open) | ~16,400 req/day | ~33,000 writes/day | ~120 refreshes × ~15k = ~1.8M reads/day | **Comfortable on Free Tier** (16% req, 33% writes, 36% reads) |
+| **Christmas Eve burst — 2,000 profiles** (1,200 full + 800 partial, 4h dashboard open) | ~32,800 req/day | ~66,000 writes/day | ~120 refreshes × ~30.5k = ~3.66M reads/day | **Fits Free Tier** (33% req, 66% writes, 73% reads) |
+| **Christmas Eve burst — 2,000 profiles + 12h continuous 2-min dashboard polling** | ~33,200 req/day | ~66,000 writes/day | ~360 refreshes × ~30.5k = **~11.0M reads/day** | **Exceeds 5M Free read cap!** Use 5-min refresh (~4.4M) OR upgrade to **Workers Paid ($5 for December)** |
+
+> **Practical recommendation for Johan:**
+> - For 400 concurrent players and up to ~2,000 Christmas Eve players with periodic dashboard checks (or 5-min auto-refresh), **Cloudflare Free ($0)** handles the load cleanly.
+> - If Johan wants to keep Kontrollcentral open all day on Dec 24–28 at 1–2 min refresh (or expects viral traffic >2,500 daily players), enabling **Workers Paid ($5 for December only)** raises D1 limits to **25 billion reads/mo** and **50 million writes/mo** — completely eliminating any risk of hitting a daily Free cap.
+> - Regardless of plan, if any quota error ever occurs, the game client drops telemetry silently after bounded retries with **zero impact on gameplay or diplomas**.
 
 ---
 
-## 3. Step-by-Step Cloudflare Setup for Johan (When Ready to Activate)
+## 3. Step-by-Step Cloudflare Setup (Only After Johan Approves)
 
-### Step 1: Create the D1 Database & Apply Schema
-1. Install or run Wrangler (`npx wrangler login` with Johan's Cloudflare account).
-2. Create the database:
+1. **Create D1 database & apply schema:**
    ```sh
+   npx wrangler login
    npx wrangler d1 create juljakten-kontrollcentral-db
-   ```
-3. Copy the returned `database_id` into `kontrollcentral/wrangler.toml`.
-4. Apply the schema remotely:
-   ```sh
+   # Paste returned database_id into kontrollcentral/wrangler.toml
    npx wrangler d1 execute juljakten-kontrollcentral-db --remote --file=kontrollcentral/schema.sql
    ```
-
-### Step 2: Deploy the Kontrollcentral Worker
-1. Deploy from `kontrollcentral/`:
+2. **Deploy Worker:**
    ```sh
    cd kontrollcentral
    npx wrangler deploy
    ```
-2. Note the deployed Worker hostname, e.g. `https://juljakten-kontrollcentral.<account>.workers.dev` (or a custom subdomain such as `kontrollcentral.<domain>`).
-
-### Step 3: Protect the Admin Dashboard with Cloudflare Access (Zero Trust Free)
-1. Open **Cloudflare Dashboard → Zero Trust → Access → Applications → Add an application → Self-hosted**.
-2. Create **Application 1 — Private Admin Dashboard & API**:
-   - **Name:** `Juljaktens Kontrollcentral`
-   - **Application domain:** your Worker host (e.g., `juljakten-kontrollcentral.<account>.workers.dev`), **Paths:** leave root `/` (covers `/` and `/api/admin/*`).
-   - **Policy:** `Allow` → Include **Emails** → enter Johan's email address only (1 of 50 free seats).
-   - Save and copy the **Application Audience (AUD) Tag** and your **Team Domain** (`<team>.cloudflareaccess.com`).
-3. Create **Bypass rule for Public Ingestion ONLY**:
-   - Add a second self-hosted application (or path policy) for the exact path `/api/ingest/event` with Action: **Bypass** (Everyone), so player browsers can POST anonymous events without an Access login prompt while `/` and `/api/admin/*` remain strictly locked behind Cloudflare Access.
-   - *(Defense in depth: even if an Access rule is ever misconfigured, the Worker independently verifies the RS256 `Cf-Access-Jwt-Assertion` signature, `iss`, `aud`, `exp`, and `ALLOWED_ADMIN_EMAILS` on every admin route!)*
-
-### Step 4: Configure Worker Variables & Redeploy
-In `kontrollcentral/wrangler.toml` (or Cloudflare Dashboard → Workers → `juljakten-kontrollcentral` → Settings → Variables):
-- `CF_ACCESS_TEAM_DOMAIN` = `<your-team>.cloudflareaccess.com`
-- `CF_ACCESS_AUD` = `<your-access-app-aud-tag>`
-- `ALLOWED_ADMIN_EMAILS` = `<johan's email>`
-- `ALLOWED_ORIGINS` = `https://juljakten-alfta.pages.dev` *(your permanent public production Pages origin)*
-- `DEV_BYPASS_ACCESS` = `false`
-
-Redeploy (`npx wrangler deploy`) and verify:
-- Visiting `/` in an incognito window prompts for Cloudflare Access login.
-- Signing in as Johan opens **Juljaktens Kontrollcentral** with live D1 stats (`0` across all metrics before launch).
-- Visiting `/api/admin/summary` without a valid Access JWT returns `401`.
-
-### Step 5: Activate Production Telemetry in the Final Approved Game Build (Only After Approval)
-In the final approved Christmas Eve build (never in staging or dev builds), set `window.__JUL_TELEMETRY_ENDPOINT__ = 'https://<your-worker-host>/api/ingest/event'` (or pass `endpoint` directly in the final approved build). All exclusion guards (`?dev=1`, staging, GitHub Pages, company previews, `webdriver`) remain active automatically.
+3. **Configure Cloudflare Zero Trust Access (Free, 1 of 50 seats):**
+   - Self-hosted app on Worker host covering `/` (protects `/` and `/api/admin/*`) → **Allow** Johan's email only. Copy **Team Domain** and **Application AUD Tag**.
+   - Add a **Bypass** policy strictly for exact path `/api/ingest/event` so player browsers can POST anonymous telemetry without an Access login wall.
+4. **Set Worker variables in `kontrollcentral/wrangler.toml` (or Dashboard) & redeploy:**
+   - `CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD`, `ALLOWED_ADMIN_EMAILS`, `ALLOWED_ORIGINS = "https://juljakten-alfta.pages.dev"`, `DEV_BYPASS_ACCESS = "false"`.
+5. **Activate live telemetry ONLY after final Christmas Eve approval:**
+   - Set `window.__JUL_TELEMETRY_ENDPOINT__ = 'https://<your-worker-host>/api/ingest/event'` in the final approved production build only.
 
 ---
 
-## 4. Synthetic Preview vs Live Production Isolation
+## 4. Synthetic Preview Isolation
 
-- **Preview URL (GitHub Pages):** `kontrollcentral/preview.html` renders the exact same dashboard interface using hardcoded, clearly labeled **synthetic example data** (`SYNTETISK FÖRHANDSVISNING`).
-- Changes made to sponsors or reserve percentages in `preview.html` exist only in browser memory and **never** contact Cloudflare D1 or mix with real event statistics.
+- `kontrollcentral/preview.html` renders the exact same UI using clearly labeled hardcoded synthetic data (`SYNTETISK FÖRHANDSVISNING`). It never contacts Cloudflare D1 and never mixes with real event statistics.

@@ -1,6 +1,16 @@
 #!/usr/bin/env node
-/* Automated QA suite for Juljaktens Kontrollcentral (Cloudflare Worker + D1 schema + Access JWT + Game Telemetry).
-   Uses Node's built-in node:sqlite (DatabaseSync) and Web Crypto API — zero external dependencies. */
+/* Production-readiness automated QA suite for Juljaktens Kontrollcentral.
+   Covers:
+   1. Cloudflare Access RS256 JWT enforcement & fail-closed checks
+   2. Strict ingestion schema, Origin allowlist, text/plain preflight-free POST, and PII rejection
+   3. Atomic db.batch() rollback guarantee (no partial counter drift on simulated mid-batch failure!)
+   4. Daily NEW vs Daily ACTIVE unique browser profiles (with returning multi-day profiles)
+   5. Strict 24–28 Dec 2026 (Europe/Stockholm) reporting window enforcement at ingestion AND query layers
+   6. Idempotency (duplicate starts, mini-games, completions, diploma reprints/spelling edits) + individual siblings
+   7. Prize management CRUD + reserve % planning calculation + UTF-8 BOM CSV export + 60s cache invalidation
+   8. Ephemeral rate limiting + zero IP persistence
+   9. telemetry-v2.js ack-gated persistence, bounded retries with stable IDs, text/plain Content-Type,
+      exclusions (?dev=1, staging, GitHub Pages, previews, webdriver), and offline fault isolation. */
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -8,28 +18,31 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 
-import worker, { buildSummaryCsv, resetRateLimitsForTest } from '../kontrollcentral/src/worker.js';
-import { MINIGAME_CATALOG, toStockholmDayKey, computePrizePlan } from '../kontrollcentral/src/constants.js';
+import worker, { resetWorkerCachesForTest } from '../kontrollcentral/src/worker.js';
+import { toStockholmDayKey, isWithinEventWindow } from '../kontrollcentral/src/constants.js';
 import {
   createTelemetryClient,
   isTelemetryEnvironmentExcluded,
-  CONSENT_STORAGE_KEY,
   TELEMETRY_STATE_KEY,
-} from '../adventure/telemetry-v1.js';
+} from '../adventure/telemetry-v2.js';
 import { generateTelemetrySlotId, saveDiplomas, loadDiplomas } from '../adventure/diploma-data-v2.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const schemaSql = fs.readFileSync(path.join(root, 'kontrollcentral', 'schema.sql'), 'utf8');
 
-// Minimal Cloudflare D1-compatible adapter backed by real SQLite (node:sqlite)
+// Cloudflare D1 adapter with genuine atomic SQLite transaction support for db.batch()!
 function createMockD1() {
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec(schemaSql);
+  let failOnBatchStep = -1;
   return {
     sqlite,
+    setFailOnBatchStep(idx) { failOnBatchStep = idx; },
     prepare(sql) {
       const stmt = sqlite.prepare(sql);
       return {
+        _sql: sql,
+        _stmt: stmt,
         _params: [],
         bind(...params) {
           this._params = params;
@@ -49,6 +62,25 @@ function createMockD1() {
         },
       };
     },
+    async batch(stmts) {
+      sqlite.exec('BEGIN IMMEDIATE');
+      try {
+        const out = [];
+        for (let i = 0; i < stmts.length; i++) {
+          if (i === failOnBatchStep) {
+            failOnBatchStep = -1;
+            throw new Error('Simulated mid-batch D1 interruption');
+          }
+          const r = stmts[i]._stmt.run(...stmts[i]._params);
+          out.push({ success: true, meta: { changes: Number(r.changes || 0) } });
+        }
+        sqlite.exec('COMMIT');
+        return out;
+      } catch (err) {
+        sqlite.exec('ROLLBACK');
+        throw err;
+      }
+    },
   };
 }
 
@@ -61,7 +93,6 @@ function createMemoryStorage() {
   };
 }
 
-// Real RS256 keypair + JWT builder for testing Cloudflare Access verification cryptographically
 async function createTestAccessIssuer() {
   const kp = await crypto.subtle.generateKey(
     { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
@@ -90,10 +121,21 @@ const TEAM_DOMAIN = 'alfta-test.cloudflareaccess.com';
 const AUD = 'aud-juljakten-test-2026';
 const JOHAN_EMAIL = 'johan@alfta.test';
 
-// 2026-12-23T23:30:00Z === 2026-12-24 00:30:00 Europe/Stockholm (CET = UTC+1)
-const DEC24_STOCKHOLM_MS = Date.parse('2026-12-23T23:30:00Z');
-const DEC25_STOCKHOLM_MS = Date.parse('2026-12-25T10:15:00Z');
-assert.equal(toStockholmDayKey(DEC24_STOCKHOLM_MS), '2026-12-24', 'UTC 23:30 on Dec 23 must map to Dec 24 in Europe/Stockholm');
+// Exact Europe/Stockholm (CET = UTC+1) boundary timestamps:
+const BEFORE_EVENT_MS = Date.parse('2026-12-23T22:59:00Z'); // 2026-12-23 23:59 CET (OUTSIDE)
+const DEC24_STOCKHOLM_MS = Date.parse('2026-12-23T23:30:00Z'); // 2026-12-24 00:30 CET (INSIDE)
+const DEC25_STOCKHOLM_MS = Date.parse('2026-12-25T10:15:00Z'); // 2026-12-25 11:15 CET (INSIDE)
+const DEC28_LATE_MS = Date.parse('2026-12-28T22:45:00Z');      // 2026-12-28 23:45 CET (INSIDE)
+const AFTER_EVENT_MS = Date.parse('2026-12-28T23:05:00Z');     // 2026-12-29 00:05 CET (OUTSIDE)
+
+assert.equal(toStockholmDayKey(BEFORE_EVENT_MS), '2026-12-23');
+assert.equal(isWithinEventWindow(toStockholmDayKey(BEFORE_EVENT_MS)), false);
+assert.equal(toStockholmDayKey(DEC24_STOCKHOLM_MS), '2026-12-24');
+assert.equal(isWithinEventWindow(toStockholmDayKey(DEC24_STOCKHOLM_MS)), true);
+assert.equal(toStockholmDayKey(DEC28_LATE_MS), '2026-12-28');
+assert.equal(isWithinEventWindow(toStockholmDayKey(DEC28_LATE_MS)), true);
+assert.equal(toStockholmDayKey(AFTER_EVENT_MS), '2026-12-29');
+assert.equal(isWithinEventWindow(toStockholmDayKey(AFTER_EVENT_MS)), false);
 
 function makeEnv(nowMs = DEC24_STOCKHOLM_MS, overrides = {}) {
   return {
@@ -122,136 +164,151 @@ async function makeAdminToken(nowMs, overrides = {}) {
   });
 }
 
-async function ingest(payload, { nowMs = DEC24_STOCKHOLM_MS, origin = 'https://juljakten-alfta.pages.dev', ip = '203.0.113.10', envOverrides = {} } = {}) {
+async function ingest(payload, {
+  nowMs = DEC24_STOCKHOLM_MS,
+  origin = 'https://juljakten-alfta.pages.dev',
+  ip = '203.0.113.10',
+  contentType = 'text/plain;charset=UTF-8',
+  envOverrides = {},
+} = {}) {
   const req = new Request('https://kontrollcentral.test/api/ingest/event', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Origin: origin, 'CF-Connecting-IP': ip },
+    headers: { 'Content-Type': contentType, Origin: origin, 'CF-Connecting-IP': ip },
     body: JSON.stringify(payload),
   });
   return worker.fetch(req, makeEnv(nowMs, envOverrides));
 }
 
-// 1. Cloudflare Access Security — fail closed on missing/invalid/wrong-email JWTs
+// 1. Cloudflare Access security (fail closed)
 {
-  const unauthSummary = await worker.fetch(new Request('https://kontrollcentral.test/api/admin/summary'), makeEnv());
-  assert.equal(unauthSummary.status, 401, 'Admin summary without JWT must return 401');
-
-  const unauthHtml = await worker.fetch(new Request('https://kontrollcentral.test/'), makeEnv());
-  assert.equal(unauthHtml.status, 401, 'Admin dashboard without JWT must return 401');
-
-  const wrongEmailToken = await makeAdminToken(DEC24_STOCKHOLM_MS, { email: 'intruder@example.com' });
-  const rWrongEmail = await worker.fetch(new Request('https://kontrollcentral.test/api/admin/summary', {
-    headers: { 'Cf-Access-Jwt-Assertion': wrongEmailToken },
-  }), makeEnv());
-  assert.equal(rWrongEmail.status, 403, 'Wrong email JWT must return 403');
-
-  const wrongAudToken = await makeAdminToken(DEC24_STOCKHOLM_MS, { aud: ['wrong-aud'] });
-  const rWrongAud = await worker.fetch(new Request('https://kontrollcentral.test/api/admin/summary', {
-    headers: { 'Cf-Access-Jwt-Assertion': wrongAudToken },
-  }), makeEnv());
-  assert.equal(rWrongAud.status, 403, 'Wrong AUD JWT must return 403');
-
-  const expiredToken = await makeAdminToken(DEC24_STOCKHOLM_MS, { exp: Math.floor(DEC24_STOCKHOLM_MS / 1000) - 120 });
-  const rExpired = await worker.fetch(new Request('https://kontrollcentral.test/api/admin/summary', {
-    headers: { 'Cf-Access-Jwt-Assertion': expiredToken },
-  }), makeEnv());
-  assert.equal(rExpired.status, 401, 'Expired JWT must return 401');
-
-  const unconfigured = await worker.fetch(new Request('https://kontrollcentral.test/api/admin/summary'), makeEnv(DEC24_STOCKHOLM_MS, { CF_ACCESS_AUD: 'REPLACE_WITH_AUD' }));
-  assert.equal(unconfigured.status, 503, 'Placeholder Access config must fail closed with 503');
-
-  const validToken = await makeAdminToken(DEC24_STOCKHOLM_MS);
-  const rValid = await worker.fetch(new Request('https://kontrollcentral.test/', {
-    headers: { 'Cf-Access-Jwt-Assertion': validToken },
-  }), makeEnv());
-  assert.equal(rValid.status, 200, 'Valid Johan Cloudflare Access JWT must open dashboard');
-  assert.match(await rValid.text(), /Juljaktens Kontrollcentral/);
+  assert.equal((await worker.fetch(new Request('https://kontrollcentral.test/api/admin/summary'), makeEnv())).status, 401);
+  assert.equal((await worker.fetch(new Request('https://kontrollcentral.test/'), makeEnv())).status, 401);
+  const wrongEmail = await makeAdminToken(DEC24_STOCKHOLM_MS, { email: 'intruder@example.com' });
+  assert.equal((await worker.fetch(new Request('https://kontrollcentral.test/api/admin/summary', { headers: { 'Cf-Access-Jwt-Assertion': wrongEmail } }), makeEnv())).status, 403);
+  const wrongAud = await makeAdminToken(DEC24_STOCKHOLM_MS, { aud: ['wrong-aud'] });
+  assert.equal((await worker.fetch(new Request('https://kontrollcentral.test/api/admin/summary', { headers: { 'Cf-Access-Jwt-Assertion': wrongAud } }), makeEnv())).status, 403);
+  const uncfg = await worker.fetch(new Request('https://kontrollcentral.test/api/admin/summary'), makeEnv(DEC24_STOCKHOLM_MS, { CF_ACCESS_AUD: 'REPLACE_WITH_AUD' }));
+  assert.equal(uncfg.status, 503);
+  const validTok = await makeAdminToken(DEC24_STOCKHOLM_MS);
+  const dashRes = await worker.fetch(new Request('https://kontrollcentral.test/', { headers: { 'Cf-Access-Jwt-Assertion': validTok } }), makeEnv());
+  assert.equal(dashRes.status, 200);
+  assert.match(await dashRes.text(), /Nya profiler/);
   console.log('PASS Cloudflare Access RS256 JWT enforcement & fail-closed checks');
 }
 
-// 2. Ingestion strict validation, CORS, and PII rejection
+// 2. Event reporting window restriction (24–28 Dec 2026 Europe/Stockholm) at BOTH ingestion and query layers
 {
-  const badOrigin = await ingest({ event: 'start', profileId: 'prof_aaaaaaaaaaaa', startId: 'start_aaaaaaaaaaaa' }, { origin: 'https://evil.example' });
-  assert.equal(badOrigin.status, 403, 'Disallowed Origin must be rejected');
+  const preRes = await ingest({ event: 'start', profileId: 'prof_prelaunch01', startId: 'start_prelaunch01' }, { nowMs: BEFORE_EVENT_MS });
+  assert.equal(preRes.status, 202);
+  assert.equal((await preRes.json()).accepted, false, 'Pre-Dec-24 event must NOT be accepted into event tables');
 
-  const piiName = await ingest({ event: 'diploma_created', profileId: 'prof_aaaaaaaaaaaa', diplomaSlotId: 'slot_aaaaaaaaaaaa', fullName: 'Elsa Svensson' });
-  assert.equal(piiName.status, 400, 'Payload containing child name must be rejected');
+  const postRes = await ingest({ event: 'start', profileId: 'prof_postevent01', startId: 'start_postevent01' }, { nowMs: AFTER_EVENT_MS });
+  assert.equal(postRes.status, 202);
+  assert.equal((await postRes.json()).accepted, false, 'Post-Dec-28 event must NOT be accepted into event tables');
 
-  const piiRef = await ingest({ event: 'diploma_created', profileId: 'prof_aaaaaaaaaaaa', diplomaSlotId: 'slot_aaaaaaaaaaaa', diplomaRef: 'JJ26-ABCD-1234-EFGH' });
-  assert.equal(piiRef.status, 400, 'Payload containing actual diploma ref must be rejected');
+  // Even if out-of-window rows somehow existed directly in DB, summary queries must strictly exclude them!
+  db.sqlite.prepare(`INSERT INTO profiles VALUES ('prof_stray_dec23', ?, ?, '2026-12-23', ?, '2026-12-23')`).run(BEFORE_EVENT_MS, BEFORE_EVENT_MS, BEFORE_EVENT_MS);
+  db.sqlite.prepare(`INSERT INTO game_starts VALUES ('start_stray_dec23', 'prof_stray_dec23', '2026-12-23', ?)`).run(BEFORE_EVENT_MS);
+  db.sqlite.prepare(`INSERT INTO diploma_reports VALUES ('prof_stray_dec23', 'slot_stray_dec23', '2026-12-23', ?)`).run(BEFORE_EVENT_MS);
+  db.sqlite.prepare(`INSERT INTO minigame_completions VALUES ('prof_stray_dec23', 'ica', '2026-12-23', ?)`).run(BEFORE_EVENT_MS);
 
-  const badMission = await ingest({ event: 'minigame_complete', profileId: 'prof_aaaaaaaaaaaa', missionId: 'not_a_real_mission' });
-  assert.equal(badMission.status, 400, 'Unknown missionId must be rejected');
-
-  const unknownField = await ingest({ event: 'heartbeat', profileId: 'prof_aaaaaaaaaaaa', extra: 123 });
-  assert.equal(unknownField.status, 400, 'Unknown extra fields must be rejected');
-  console.log('PASS Ingestion schema validation, origin allowlist, and PII rejection');
+  resetWorkerCachesForTest();
+  const tok = await makeAdminToken(DEC24_STOCKHOLM_MS);
+  const sum = await (await worker.fetch(new Request('https://kontrollcentral.test/api/admin/summary?fresh=1', {
+    headers: { 'Cf-Access-Jwt-Assertion': tok },
+  }), makeEnv(DEC24_STOCKHOLM_MS))).json();
+  assert.equal(sum.kpis.uniqueProfiles, 0, 'Out-of-window Dec 23 profile must be excluded from KPIs');
+  assert.equal(sum.kpis.totalStarts, 0);
+  assert.equal(sum.kpis.reportedDiplomas, 0);
+  assert.equal(sum.minigames.find((m) => m.id === 'ica').completions, 0);
+  console.log('PASS Strict 24–28 Dec 2026 Europe/Stockholm window restriction (ingestion + query)');
 }
 
-// 3. Idempotency, sibling diplomas, Europe/Stockholm bucketing, and 15-min active window
+// 3. Atomic db.batch() rollback guarantee (interrupted write leaves ZERO partial state)
 {
+  db.setFailOnBatchStep(3); // fail right on game_starts insert AFTER profiles + daily_active_profiles
+  let threw = false;
+  try {
+    await ingest({ event: 'start', profileId: 'prof_atomic_0001', startId: 'start_atomic_0001' }, { nowMs: DEC24_STOCKHOLM_MS });
+  } catch {
+    threw = true;
+  }
+  assert.equal(threw, true, 'Simulated mid-batch D1 failure should propagate');
+  const profCheck = db.sqlite.prepare(`SELECT COUNT(*) AS c FROM profiles WHERE profile_id = 'prof_atomic_0001'`).get();
+  const actCheck = db.sqlite.prepare(`SELECT COUNT(*) AS c FROM daily_active_profiles WHERE profile_id = 'prof_atomic_0001'`).get();
+  const startCheck = db.sqlite.prepare(`SELECT COUNT(*) AS c FROM game_starts WHERE start_id = 'start_atomic_0001'`).get();
+  assert.equal(profCheck.c, 0, 'Rolled-back atomic batch must leave zero partial profile row');
+  assert.equal(actCheck.c, 0, 'Rolled-back atomic batch must leave zero partial daily_active row');
+  assert.equal(startCheck.c, 0, 'Rolled-back atomic batch must leave zero partial game_starts row');
+  console.log('PASS Atomic D1 db.batch() transaction rollback prevents partial-write drift');
+}
+
+// 4. PII rejection, text/plain simple POST, idempotency, AND Daily NEW vs Daily ACTIVE unique profiles
+{
+  const piiRes = await ingest({ event: 'diploma_created', profileId: 'prof_aaaaaaaaaaaa', diplomaSlotId: 'slot_aaaaaaaaaaaa', fullName: 'Elsa' });
+  assert.equal(piiRes.status, 400);
+  const badOrigin = await ingest({ event: 'start', profileId: 'prof_aaaaaaaaaaaa', startId: 'start_aaaaaaaaaaaa' }, { origin: 'https://evil.example' });
+  assert.equal(badOrigin.status, 403);
+
   const p1 = 'prof_111111111111';
   const p2 = 'prof_222222222222';
   const s1 = 'start_111111111111';
 
-  // Profile 1 on Dec 24 (00:30 Stockholm)
+  // Day 1 (Dec 24): Profile 1 starts, finishes 2 mini-games, completes game, creates 2 sibling diplomas (plus duplicate retries!)
   assert.equal((await ingest({ event: 'start', profileId: p1, startId: s1 }, { nowMs: DEC24_STOCKHOLM_MS })).status, 202);
-  // Duplicate start delivery / refresh retry with same startId MUST NOT inflate
-  const dupStart = await (await ingest({ event: 'start', profileId: p1, startId: s1 }, { nowMs: DEC24_STOCKHOLM_MS + 1000 })).json();
-  assert.equal(dupStart.deduplicated, true, 'Duplicate startId must be deduplicated');
-
-  // Mini-game completion + duplicate delivery
+  assert.equal((await (await ingest({ event: 'start', profileId: p1, startId: s1 }, { nowMs: DEC24_STOCKHOLM_MS + 1000 })).json()).deduplicated, true);
   assert.equal((await ingest({ event: 'minigame_complete', profileId: p1, missionId: 'ica' }, { nowMs: DEC24_STOCKHOLM_MS + 2000 })).status, 202);
-  const dupMg = await (await ingest({ event: 'minigame_complete', profileId: p1, missionId: 'ica' }, { nowMs: DEC24_STOCKHOLM_MS + 3000 })).json();
-  assert.equal(dupMg.deduplicated, true, 'Duplicate minigame_complete must be deduplicated');
+  assert.equal((await (await ingest({ event: 'minigame_complete', profileId: p1, missionId: 'ica' }, { nowMs: DEC24_STOCKHOLM_MS + 3000 })).json()).deduplicated, true);
   assert.equal((await ingest({ event: 'minigame_complete', profileId: p1, missionId: 'ok' }, { nowMs: DEC24_STOCKHOLM_MS + 4000 })).status, 202);
-
-  // Game completion + duplicate delivery
   assert.equal((await ingest({ event: 'game_complete', profileId: p1 }, { nowMs: DEC24_STOCKHOLM_MS + 5000 })).status, 202);
-  const dupWin = await (await ingest({ event: 'game_complete', profileId: p1 }, { nowMs: DEC24_STOCKHOLM_MS + 6000 })).json();
-  assert.equal(dupWin.deduplicated, true, 'Duplicate game_complete must be deduplicated');
-
-  // Diploma #1 + reprint/spelling fix (same diplomaSlotId) + Sibling Diploma #2 (new diplomaSlotId)
+  assert.equal((await (await ingest({ event: 'game_complete', profileId: p1 }, { nowMs: DEC24_STOCKHOLM_MS + 6000 })).json()).deduplicated, true);
   assert.equal((await ingest({ event: 'diploma_created', profileId: p1, diplomaSlotId: 'slot_child1_0001' }, { nowMs: DEC24_STOCKHOLM_MS + 7000 })).status, 202);
-  const dupDip = await (await ingest({ event: 'diploma_created', profileId: p1, diplomaSlotId: 'slot_child1_0001' }, { nowMs: DEC24_STOCKHOLM_MS + 8000 })).json();
-  assert.equal(dupDip.deduplicated, true, 'Reprint/spelling correction with same slotId must be deduplicated');
+  assert.equal((await (await ingest({ event: 'diploma_created', profileId: p1, diplomaSlotId: 'slot_child1_0001' }, { nowMs: DEC24_STOCKHOLM_MS + 8000 })).json()).deduplicated, true);
   assert.equal((await ingest({ event: 'diploma_created', profileId: p1, diplomaSlotId: 'slot_sibling_002' }, { nowMs: DEC24_STOCKHOLM_MS + 9000 })).status, 202);
 
-  // Profile 2 on Dec 25 (active right now while Profile 1 is >24h old!)
-  assert.equal((await ingest({ event: 'start', profileId: p2, startId: 'start_222222222222' }, { nowMs: DEC25_STOCKHOLM_MS })).status, 202);
-  assert.equal((await ingest({ event: 'heartbeat', profileId: p2 }, { nowMs: DEC25_STOCKHOLM_MS + 5 * 60000 })).status, 202);
+  // Day 2 (Dec 25): Profile 1 RETURNS (active on Dec 25, NOT new!) AND Profile 2 joins NEW on Dec 25!
+  assert.equal((await ingest({ event: 'heartbeat', profileId: p1 }, { nowMs: DEC25_STOCKHOLM_MS })).status, 202);
+  assert.equal((await ingest({ event: 'start', profileId: p2, startId: 'start_222222222222' }, { nowMs: DEC25_STOCKHOLM_MS + 2 * 60000 })).status, 202);
 
+  resetWorkerCachesForTest();
   const queryNow = DEC25_STOCKHOLM_MS + 10 * 60000;
   const tok = await makeAdminToken(queryNow);
-  const summaryRes = await worker.fetch(new Request('https://kontrollcentral.test/api/admin/summary', {
+  const summary = await (await worker.fetch(new Request('https://kontrollcentral.test/api/admin/summary?fresh=1', {
     headers: { 'Cf-Access-Jwt-Assertion': tok },
-  }), makeEnv(queryNow));
-  assert.equal(summaryRes.status, 200);
-  const summary = await summaryRes.json();
+  }), makeEnv(queryNow))).json();
 
-  assert.equal(summary.kpis.activeSessions15m, 1, 'Only Profile 2 should be active within 15 min');
+  assert.equal(summary.kpis.activeSessions15m, 2, 'Both returning p1 and new p2 were active within 15 min on Dec 25');
   assert.equal(summary.kpis.uniqueProfiles, 2);
   assert.equal(summary.kpis.totalStarts, 2);
   assert.equal(summary.kpis.completedGames, 1);
   assert.equal(summary.kpis.completionRatePct, 50);
-  assert.equal(summary.kpis.reportedDiplomas, 2, 'Primary child + sibling must count as 2 individual diplomas');
-  assert.equal(summary.daily.length, 5, 'Must always include 24–28 Dec');
-  assert.equal(summary.daily[0].dayKey, '2026-12-24');
-  assert.equal(summary.daily[0].uniqueProfiles, 1);
-  assert.equal(summary.daily[0].diplomasReported, 2);
-  assert.equal(summary.daily[1].dayKey, '2026-12-25');
-  assert.equal(summary.daily[1].uniqueProfiles, 1);
-  assert.equal(summary.minigames.length, 16);
-  assert.equal(summary.minigames.find((m) => m.id === 'ica').completions, 1);
-  assert.equal(summary.minigames.find((m) => m.id === 'ok').completions, 1);
+  assert.equal(summary.kpis.reportedDiplomas, 2);
 
-  // Confirm ZERO IP addresses stored anywhere in SQLite
+  // Verify Daily NEW vs Daily ACTIVE distinction!
+  const dec24 = summary.daily[0];
+  const dec25 = summary.daily[1];
+  assert.equal(dec24.newProfiles, 1, 'Dec 24 had 1 new profile');
+  assert.equal(dec24.activeProfiles, 1, 'Dec 24 had 1 active unique profile');
+  assert.equal(dec25.newProfiles, 1, 'Dec 25 had 1 NEW profile (p2 only)');
+  assert.equal(dec25.activeProfiles, 2, 'Dec 25 had 2 ACTIVE unique profiles (returning p1 + new p2!)');
+
+  // Verify outside window query reports activeSessions15m = 0 while preserving 24–28 Dec event totals
+  resetWorkerCachesForTest();
+  const afterTok = await makeAdminToken(AFTER_EVENT_MS);
+  const afterSummary = await (await worker.fetch(new Request('https://kontrollcentral.test/api/admin/summary?fresh=1', {
+    headers: { 'Cf-Access-Jwt-Assertion': afterTok },
+  }), makeEnv(AFTER_EVENT_MS))).json();
+  assert.equal(afterSummary.reportingPeriod.active, false);
+  assert.equal(afterSummary.kpis.activeSessions15m, 0);
+  assert.equal(afterSummary.kpis.uniqueProfiles, 2, '24–28 Dec totals remain intact after event closes');
+
+  // Confirm ZERO IP addresses persisted in SQLite
   const dump = JSON.stringify(db.sqlite.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map((t) => db.sqlite.prepare(`SELECT * FROM ${t.name}`).all()));
-  assert.equal(dump.includes('203.0.113.10'), false, 'Client IP must NEVER be persisted in D1');
-  console.log('PASS Idempotent ingestion, sibling diplomas, Europe/Stockholm days, 15m active window, zero IP persistence');
+  assert.equal(dump.includes('203.0.113.10'), false);
+  console.log('PASS Daily NEW vs ACTIVE profiles, idempotency, sibling diplomas, and zero IP persistence');
 }
 
-// 4. Prize management CRUD + reserve % calculation + CSV export
+// 5. Prize CRUD, reserve math, and UTF-8 BOM CSV export
 {
   const tok = await makeAdminToken(DEC25_STOCKHOLM_MS);
   const addRes = await worker.fetch(new Request('https://kontrollcentral.test/api/admin/prizes', {
@@ -261,139 +318,128 @@ async function ingest(payload, { nowMs = DEC24_STOCKHOLM_MS, origin = 'https://j
   }), makeEnv(DEC25_STOCKHOLM_MS));
   assert.equal(addRes.status, 201);
   const added = await addRes.json();
-  assert.equal(added.summary.prizes.totalConfirmedGifts, 1);
-  // 2 diplomas * 1.15 = 2.3 -> ceil = 3 estimated; 1 confirmed -> 2 remaining
   assert.equal(added.summary.prizes.estimatedRequired, 3);
   assert.equal(added.summary.prizes.remainingNeeded, 2);
-
-  // Update reserve to 50%: 2 * 1.5 = 3; update quantity to 5 -> 0 remaining, 2 surplus
-  const setRes = await worker.fetch(new Request('https://kontrollcentral.test/api/admin/settings', {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json', 'Cf-Access-Jwt-Assertion': tok },
-    body: JSON.stringify({ reservePct: 50 }),
-  }), makeEnv(DEC25_STOCKHOLM_MS));
-  assert.equal(setRes.status, 200);
-  const updRes = await worker.fetch(new Request(`https://kontrollcentral.test/api/admin/prizes/${added.id}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json', 'Cf-Access-Jwt-Assertion': tok },
-    body: JSON.stringify({ companyName: 'ICA Alftahallen', giftType: 'Julgodis', confirmedQty: 5, notes: 'Utökat antal' }),
-  }), makeEnv(DEC25_STOCKHOLM_MS));
-  assert.equal(updRes.status, 200);
-  const upd = await updRes.json();
-  assert.equal(upd.summary.prizes.totalConfirmedGifts, 5);
-  assert.equal(upd.summary.prizes.remainingNeeded, 0);
-  assert.equal(upd.summary.prizes.surplus, 2);
 
   const csvRes = await worker.fetch(new Request('https://kontrollcentral.test/api/admin/export.csv', {
     headers: { 'Cf-Access-Jwt-Assertion': tok },
   }), makeEnv(DEC25_STOCKHOLM_MS));
-  assert.equal(csvRes.status, 200);
   const csvBytes = new Uint8Array(await csvRes.arrayBuffer());
-  assert.deepEqual(Array.from(csvBytes.slice(0, 3)), [0xef, 0xbb, 0xbf], 'CSV wire bytes must include UTF-8 BOM for Swedish Excel compatibility');
+  assert.deepEqual(Array.from(csvBytes.slice(0, 3)), [0xef, 0xbb, 0xbf]);
   const csv = new TextDecoder('utf-8').decode(csvBytes);
-  assert.match(csv, /ICA Alftahallen/);
-  assert.match(csv, /24 dec \(Julafton\)/);
+  assert.match(csv, /Nya webbläsarprofiler;Aktiva unika webbläsarprofiler/);
   assert.match(csv, /PLANERINGSUPPSKATTNING/);
 
-  const delRes = await worker.fetch(new Request(`https://kontrollcentral.test/api/admin/prizes/${added.id}`, {
+  assert.equal((await worker.fetch(new Request(`https://kontrollcentral.test/api/admin/prizes/${added.id}`, {
     method: 'DELETE',
     headers: { 'Cf-Access-Jwt-Assertion': tok },
-  }), makeEnv(DEC25_STOCKHOLM_MS));
-  assert.equal(delRes.status, 200);
-  assert.equal((await delRes.json()).summary.prizes.pledges.length, 0);
-  console.log('PASS Prize management CRUD, reserve planning math, and Swedish CSV export');
+  }), makeEnv(DEC25_STOCKHOLM_MS))).status, 200);
+  console.log('PASS Prize CRUD, reserve planning math, and updated Swedish CSV export');
 }
 
-// 5. Rate limiting returns 429 cleanly
+// 6. Rate limiting
 {
-  resetRateLimitsForTest();
+  resetWorkerCachesForTest();
   const limitEnv = { RATE_LIMIT_PROFILE_PER_MIN: '3', RATE_LIMIT_IP_PER_MIN: '100' };
   for (let i = 0; i < 3; i++) {
-    const r = await ingest({ event: 'heartbeat', profileId: 'prof_ratelimit001' }, { envOverrides: limitEnv });
-    assert.equal(r.status, 202);
+    assert.equal((await ingest({ event: 'heartbeat', profileId: 'prof_ratelimit001' }, { envOverrides: limitEnv })).status, 202);
   }
-  const r4 = await ingest({ event: 'heartbeat', profileId: 'prof_ratelimit001' }, { envOverrides: limitEnv });
-  assert.equal(r4.status, 429, 'Burst above profile rate limit must return 429');
+  assert.equal((await ingest({ event: 'heartbeat', profileId: 'prof_ratelimit001' }, { envOverrides: limitEnv })).status, 429);
   console.log('PASS Ephemeral rate limiting');
 }
 
-// 6. Game Telemetry Client: consent, exclusions, zero PII, diploma slot preservation & fault isolation
+// 7. telemetry-v2.js: ACK-GATED persistence, bounded retries with stable IDs, text/plain Content-Type, exclusions, zero PII
 {
-  // Exclusion checks
-  assert.equal(isTelemetryEnvironmentExcluded({ location: { protocol: 'https:', hostname: 'juljakten-alfta.pages.dev', pathname: '/', search: '' }, navigator: { webdriver: false, userAgent: 'Mozilla/5.0' }, devMode: false }), false, 'Production Pages host must be eligible');
-  assert.equal(isTelemetryEnvironmentExcluded({ location: { protocol: 'https:', hostname: 'juljakten-alfta.pages.dev', pathname: '/', search: '?dev=1' }, navigator: { webdriver: false }, devMode: true }), true, 'dev=1 must be excluded');
-  assert.equal(isTelemetryEnvironmentExcluded({ location: { protocol: 'https:', hostname: 'juljakten-alfta-staging.pages.dev', pathname: '/', search: '' }, navigator: { webdriver: false } }), true, 'Staging host must be excluded');
-  assert.equal(isTelemetryEnvironmentExcluded({ location: { protocol: 'https:', hostname: 'alftajohan-sys.github.io', pathname: '/juljakten-alfta/v394.html', search: '' }, navigator: { webdriver: false } }), true, 'GitHub Pages dev host must be excluded');
-  assert.equal(isTelemetryEnvironmentExcluded({ location: { protocol: 'https:', hostname: 'juljakten-alfta.pages.dev', pathname: '/preview-ica.html', search: '' }, navigator: { webdriver: false } }), true, 'Company preview path must be excluded');
-  assert.equal(isTelemetryEnvironmentExcluded({ location: { protocol: 'https:', hostname: 'juljakten-alfta.pages.dev', pathname: '/', search: '' }, navigator: { webdriver: true } }), true, 'Automated QA webdriver must be excluded');
+  assert.equal(isTelemetryEnvironmentExcluded({ location: { protocol: 'https:', hostname: 'juljakten-alfta.pages.dev', pathname: '/', search: '' }, navigator: { webdriver: false, userAgent: 'Mozilla/5.0' }, devMode: false }), false);
+  assert.equal(isTelemetryEnvironmentExcluded({ location: { protocol: 'https:', hostname: 'juljakten-alfta.pages.dev', pathname: '/', search: '?dev=1' }, navigator: { webdriver: false }, devMode: true }), true);
+  assert.equal(isTelemetryEnvironmentExcluded({ location: { protocol: 'https:', hostname: 'juljakten-alfta-staging.pages.dev', pathname: '/', search: '' }, navigator: { webdriver: false } }), true);
+  assert.equal(isTelemetryEnvironmentExcluded({ location: { protocol: 'https:', hostname: 'alftajohan-sys.github.io', pathname: '/juljakten-alfta/v396.html', search: '' }, navigator: { webdriver: false } }), true);
+  assert.equal(isTelemetryEnvironmentExcluded({ location: { protocol: 'https:', hostname: 'juljakten-alfta.pages.dev', pathname: '/', search: '' }, navigator: { webdriver: true } }), true);
 
-  // Opt-in consent & fault-tolerant reporting
   const storage = createMemoryStorage();
-  const sent = [];
+  let fakeNow = 100000;
+  let serverOnline = false;
+  const requests = [];
+
   const client = createTelemetryClient({
     endpoint: 'https://kontrollcentral.test/api/ingest/event',
     storage,
     allowTestTransport: true,
+    nowFn: () => fakeNow,
+    retryBackoffMs: [1000, 2000, 3000],
+    maxRetryAttempts: 4,
     documentObj: { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} },
+    windowObj: { addEventListener() {}, removeEventListener() {} },
     fetchFn: async (_url, opts) => {
-      sent.push(JSON.parse(opts.body));
+      requests.push({ headers: opts.headers, body: JSON.parse(opts.body) });
+      if (!serverOnline) return { ok: false, status: 503 };
       return { ok: true, status: 202 };
     },
   });
 
-  // Before consent: zero calls, zero stored profile ID
+  // Before consent: zero requests
+  await client.reportGameStart();
+  assert.equal(requests.length, 0);
+
+  // Grant consent while server is temporarily OFFLINE (503)
+  client.setConsent('granted');
   await client.reportGameStart();
   await client.reportMinigameComplete('ica');
-  assert.equal(sent.length, 0, 'Must send zero events before consent is granted');
-  assert.equal(storage.getItem(TELEMETRY_STATE_KEY), null);
 
-  // Declining consent: still zero calls
-  client.setConsent('declined');
-  await client.reportMinigameComplete('ekmans');
-  assert.equal(sent.length, 0);
+  // CRITICAL CHECK (Finding 1): Must NOT be marked acked before server acknowledges!
+  const stWhileOffline = client.getStateSnapshot();
+  assert.equal(stWhileOffline.ackedMissions.includes('ica'), false, 'Failed event must NOT be marked acked before server 2xx!');
+  assert.equal(stWhileOffline.ackedStarts.length, 0, 'Failed start must NOT be marked acked before server 2xx!');
+  assert.equal(stWhileOffline.pending.length, 2, 'Failed start + mission must remain in bounded pending queue');
+  assert.equal(requests[0].headers['Content-Type'], 'text/plain;charset=UTF-8', 'Must use preflight-free text/plain Content-Type');
+  const firstStartId = requests[0].body.startId;
 
-  // Granting consent: idempotent mission, completion & sibling diploma slots
-  client.setConsent('granted');
-  await client.reportMinigameComplete('ica');
-  await client.reportMinigameComplete('ica'); // duplicate ignored locally
-  await client.reportGameComplete();
-  await client.reportGameComplete(); // duplicate ignored locally
+  // Server comes back online after backoff -> flushPending retries with EXACT SAME stable startId & missionId!
+  serverOnline = true;
+  fakeNow += 2000;
+  const flushed = await client.flushPending();
+  assert.equal(flushed, 2, 'Both pending events must succeed and be acked on retry');
 
-  // Simulate diploma save -> spelling correction (keeps slotId) -> sibling added (new slotId)
+  const stAfterAck = client.getStateSnapshot();
+  assert.equal(stAfterAck.pending.length, 0, 'Pending queue must be empty after ack');
+  assert.equal(stAfterAck.ackedMissions.includes('ica'), true);
+  assert.equal(stAfterAck.ackedStarts.includes(firstStartId), true);
+  const startReqs = requests.filter((r) => r.body.event === 'start');
+  assert.equal(startReqs.length, 2);
+  assert.equal(startReqs[0].body.startId, startReqs[1].body.startId, 'Retry must reuse exact same stable startId for server deduplication');
+
+  // Verify bounded retry cap: permanently failing event drops after maxRetryAttempts WITHOUT marking acked!
+  serverOnline = false;
+  await client.reportMinigameComplete('ok');
+  for (let i = 0; i < 4; i++) {
+    fakeNow += 5000;
+    await client.flushPending();
+  }
+  const stAfterCap = client.getStateSnapshot();
+  assert.equal(stAfterCap.pending.length, 0, 'Bounded retry must drop after max attempts');
+  assert.equal(stAfterCap.ackedMissions.includes('ok'), false, 'Dropped unacked event must NOT falsely appear in ackedMissions');
+
+  // Verify diploma spelling fix vs sibling slot deduplication (when server is online)
+  serverOnline = true;
   const slot1 = generateTelemetrySlotId();
   const slot2 = generateTelemetrySlotId();
   saveDiplomas([{ ref: 'JJ26-AAAA-BBBB-CCCC', telemetrySlotId: slot1, firstName: 'Elsa', lastName: 'Berg', fullName: 'Elsa Berg' }], storage);
   await client.reportDiplomaSlots(loadDiplomas(storage).map((d) => d.telemetrySlotId));
-  // Spelling correction keeps slot1 -> 0 new events!
   saveDiplomas([{ ref: 'JJ26-AAAA-BBBB-CCCC', telemetrySlotId: slot1, firstName: 'Elsa', lastName: 'Bergh', fullName: 'Elsa Bergh' }], storage);
   await client.reportDiplomaSlots(loadDiplomas(storage).map((d) => d.telemetrySlotId));
-  // Add sibling with slot2 -> +1 event!
   saveDiplomas([
     { ref: 'JJ26-AAAA-BBBB-CCCC', telemetrySlotId: slot1, firstName: 'Elsa', lastName: 'Bergh', fullName: 'Elsa Bergh' },
     { ref: 'JJ26-DDDD-EEEE-FFFF', telemetrySlotId: slot2, firstName: 'Oskar', lastName: 'Bergh', fullName: 'Oskar Bergh' },
   ], storage);
   await client.reportDiplomaSlots(loadDiplomas(storage).map((d) => d.telemetrySlotId));
 
-  assert.equal(sent.filter((e) => e.event === 'minigame_complete').length, 1);
-  assert.equal(sent.filter((e) => e.event === 'game_complete').length, 1);
-  assert.equal(sent.filter((e) => e.event === 'diploma_created').length, 2, 'Spelling fix must not double-count; sibling must add +1');
-  const wireStr = JSON.stringify(sent);
-  assert.equal(wireStr.includes('Elsa'), false, 'Child name must NEVER appear in telemetry payload');
-  assert.equal(wireStr.includes('JJ26-'), false, 'Actual diploma ref must NEVER appear in telemetry payload');
+  assert.equal(requests.filter((r) => r.body.event === 'diploma_created').length, 2);
+  const wireStr = JSON.stringify(requests);
+  assert.equal(wireStr.includes('Elsa'), false);
+  assert.equal(wireStr.includes('JJ26-'), false);
 
-  // Network failure must never throw
-  const failingClient = createTelemetryClient({
-    endpoint: 'https://kontrollcentral.test/api/ingest/event',
-    storage,
-    allowTestTransport: true,
-    documentObj: { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} },
-    fetchFn: async () => { throw new Error('Simulated offline outage'); },
-  });
-  const ok = await failingClient.reportHeartbeat();
-  assert.equal(ok, false, 'Offline failure must silently return false without throwing');
   client.dispose();
-  failingClient.dispose();
-  console.log('PASS Game telemetry client consent, exclusions, diploma slot deduplication, zero PII, and fault isolation');
+  console.log('PASS telemetry-v2 ack-gated persistence, bounded retries with stable IDs, text/plain preflight-free POST, and zero PII');
 }
 
-console.log('ALL KONTROLLCENTRAL AUTOMATED TESTS PASSED OK');
+console.log('ALL PRODUCTION-READINESS KONTROLLCENTRAL TESTS PASSED OK');

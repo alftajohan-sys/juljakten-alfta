@@ -1,5 +1,8 @@
-/* Juljaktens Kontrollcentral — Shared Constants, Mission Catalog & Timezone Utilities.
+/* Juljaktens Kontrollcentral — Shared Constants, Mission Catalog, Event Window & Timezone Utilities.
    Zero external dependencies; runs identically in Cloudflare Workers, Node.js, and browsers. */
+
+export const EVENT_WINDOW_START = '2026-12-24';
+export const EVENT_WINDOW_END = '2026-12-28';
 
 export const EVENT_DAYS = [
   { key: '2026-12-24', label: '24 dec (Julafton)', shortLabel: '24 dec' },
@@ -8,6 +11,8 @@ export const EVENT_DAYS = [
   { key: '2026-12-27', label: '27 dec', shortLabel: '27 dec' },
   { key: '2026-12-28', label: '28 dec', shortLabel: '28 dec' },
 ];
+
+export const EVENT_DAY_SET = new Set(EVENT_DAYS.map((d) => d.key));
 
 export const MINIGAME_CATALOG = [
   { id: 'ica',    name: 'ICA Alftahallen' },
@@ -44,8 +49,10 @@ export const FORBIDDEN_PII_KEYS = new Set([
   'useragent', 'user_agent', 'fingerprint', 'deviceid', 'device_id',
 ]);
 
-export const ACTIVE_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
+export const ACTIVE_WINDOW_MS = 15 * 60 * 1000;      // 15 minutes
+export const LAST_SEEN_THROTTLE_MS = 3 * 60 * 1000;  // Update last_seen_at at most every 3 min (saves D1 indexed writes)
 export const HEARTBEAT_INTERVAL_MS = 10 * 60 * 1000; // 10 minutes
+export const SUMMARY_CACHE_TTL_MS = 60 * 1000;       // 60-second server-side summary cache
 export const DEFAULT_RESERVE_PCT = 15;
 
 const stockholmDateFmt = new Intl.DateTimeFormat('sv-SE', {
@@ -68,6 +75,10 @@ const stockholmDateTimeFmt = new Intl.DateTimeFormat('sv-SE', {
 
 export function toStockholmDayKey(epochMs = Date.now()) {
   return stockholmDateFmt.format(new Date(epochMs));
+}
+
+export function isWithinEventWindow(dayKey) {
+  return typeof dayKey === 'string' && dayKey >= EVENT_WINDOW_START && dayKey <= EVENT_WINDOW_END;
 }
 
 export function formatStockholmTimestamp(epochMs = Date.now()) {
