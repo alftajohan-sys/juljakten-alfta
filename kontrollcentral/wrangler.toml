@@ -21,8 +21,8 @@ TELEMETRY_ENABLED = "false"
 
 # Cloudflare Zero Trust Access verification (REQUIRED for /, /api/admin/*).
 # Dashboard and admin API fail closed (503/401/403) until Team Domain and AUD Tag are set!
-CF_ACCESS_TEAM_DOMAIN = "REPLACE_WITH_YOUR_TEAM.cloudflareaccess.com"
-CF_ACCESS_AUD = "REPLACE_WITH_YOUR_ACCESS_APP_AUD_TAG"
+CF_ACCESS_TEAM_DOMAIN = "young-haze-ba7a.cloudflareaccess.com"
+CF_ACCESS_AUD = "362e3125c0dadff2e4777cd1e72a2dedb2544780ac3912d885a72e59aec02305"
 ALLOWED_ADMIN_EMAILS = "alfta.johan@gmail.com"
 
 # Keep false in all deployed environments! Only true in automated loopback unit tests.
