@@ -1,2 +1,7 @@
 dist/
 minigames/.qa-*.mjs
+.wrangler/
+kontrollcentral/.wrangler/
+qa/reports/
+sfx-preview/
+soundtrack-preview/
