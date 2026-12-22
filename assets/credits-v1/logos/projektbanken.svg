@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Projektbanken">
+  <!-- Faithful vector reconstruction of the Projektbanken emblem:
+       8-tooth rounded sage-green gear, inner circle, curved serif PROJEKT,
+       bold serif BANKEN, and three stylized community silhouettes. -->
+  <defs>
+    <!-- Arc for curved uppercase "PROJEKT" nestled cleanly inside upper inner circle -->
+    <path id="pbArc" d="M 118,176 A 84,84 0 0,1 282,176" fill="none"/>
+  </defs>
+
+  <g fill="none" stroke="#536e5b" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Exact 8-tooth rounded gear outline centered at (200, 200), matching reference proportions -->
+    <path stroke-width="14" d="
+      M 172,32 Q 172,18 186,18 L 214,18 Q 228,18 228,32 L 231,55
+      A 148,148 0 0,1 273,72 L 291,58 Q 302,49 312,59 L 332,79 Q 342,89 333,100 L 319,118
+      A 148,148 0 0,1 336,160 L 359,163 Q 373,163 373,177 L 373,205 Q 373,219 359,219 L 336,222
+      A 148,148 0 0,1 319,264 L 333,282 Q 342,293 332,303 L 312,323 Q 302,333 291,324 L 273,310
+      A 148,148 0 0,1 231,327 L 228,350 Q 228,364 214,364 L 186,364 Q 172,364 172,350 L 169,327
+      A 148,148 0 0,1 127,310 L 109,324 Q 98,333 88,323 L 68,303 Q 58,293 67,282 L 81,264
+      A 148,148 0 0,1 64,222 L 41,219 Q 27,219 27,205 L 27,177 Q 27,163 41,163 L 64,160
+      A 148,148 0 0,1 81,118 L 67,100 Q 58,89 68,79 L 88,59 Q 98,49 109,58 L 127,72
+      A 148,148 0 0,1 169,55 Z
+    " transform="translate(0, 9)"/>
+
+    <!-- Inner concentric circle -->
+    <circle cx="200" cy="200" r="118" stroke-width="8.5"/>
+  </g>
+
+  <!-- Curved uppercase "PROJEKT" cleanly inside upper arc -->
+  <text fill="#536e5b" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="29" letter-spacing="3.5">
+    <textPath href="#pbArc" startOffset="50%" text-anchor="middle">PROJEKT</textPath>
+  </text>
+
+  <!-- Bold centered serif "BANKEN" with clean breathing room inside inner circle -->
+  <text x="200" y="206" text-anchor="middle" fill="#536e5b" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="40" letter-spacing="1.4">BANKEN</text>
+
+  <!-- Three stylized people silhouettes (larger center + two smaller flanking figures) -->
+  <g fill="#536e5b" transform="translate(0,-6)">
+    <!-- Left person -->
+    <circle cx="152" cy="240" r="13"/>
+    <path d="M 131,278 C 131,261 140,255 152,255 C 161,255 168,260 171,268 C 165,271 160,275 159,281 L 134,281 Q 131,281 131,278 Z"/>
+    <!-- Right person -->
+    <circle cx="248" cy="240" r="13"/>
+    <path d="M 269,278 C 269,261 260,255 248,255 C 239,255 232,260 229,268 C 235,271 240,275 241,281 L 266,281 Q 269,281 269,278 Z"/>
+    <!-- Center hero person -->
+    <circle cx="200" cy="234" r="17.5"/>
+    <path d="M 165,284 C 165,261 180,253 200,253 C 220,253 235,261 235,284 Q 235,289 230,289 L 170,289 Q 165,289 165,284 Z"/>
+  </g>
+</svg>
