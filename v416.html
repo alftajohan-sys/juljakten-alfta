@@ -2104,7 +2104,7 @@ let zoom=1,overview=false;const zr=document.querySelector('#zoomRange'),zo=docum
 const {FAMILY_HOUSE_LOC,createHamCannonModel}=await import('./adventure/ham-cannon-v3.js');
 const {createTravelCinematic,createConstructionCinematic}=await import('./adventure/finale-cinematic-v4.js');
 const {createFinalShotSequence,applySunriseLighting,showVictoryScreen}=await import('./adventure/finale-launch-v9.js');
-const {isDevMode,createMemoryStorage,mountDevFinaleMenu}=await import('./adventure/dev-finale-v4.js');
+const {isDevMode,createMemoryStorage,mountDevFinaleMenu}=await import('./adventure/dev-finale-v5.js');
 const devMode=isDevMode(window.location.search);
 const devStorage=devMode?createMemoryStorage():null;
 window.openJuljaktenDiplomas=async({testMode=false,fromVictory=false,onClose}={})=>{
@@ -2266,6 +2266,7 @@ if(devMode){
   activeCinematic=null;
   const vs=document.getElementById('julVictoryScreen');if(vs)vs.hidden=true;
   quest.abort();
+  guideDog?.api?.resetForTest?.();
   applySunriseLighting(scene,sun,hemiLight,0);
   snowPoints.visible=true;
   if(danActionBtn)danActionBtn.style.display='none';
@@ -2312,7 +2313,12 @@ if(devMode){
    if(action==='diploma'){window.openJuljaktenDiplomas?.({testMode:true});return;}
    if(action==='projektbanken'){window.openProjektbankenInterior?.({direct:true});return;}
    resetDevStage();
-   if(action==='trapped'){
+   if(action==='dog'){
+    quest.state.replaceSnapshot({earned:allIds,danRescued:false,danHeardHelp:false,danAtHouse:false,cannonBuilt:false,won:false});
+    hamCannon.root.visible=false;recreateDanScene(false);
+    quest.setWaypoint(null);
+    quest.sync();
+   }else if(action==='trapped'){
     quest.state.replaceSnapshot({earned:['ekmans'],danRescued:false,danAtHouse:false,cannonBuilt:false,won:false});
     hamCannon.root.visible=false;recreateDanScene(false);
     p.x=DAN_LOC.triggerX;p.y=DAN_LOC.triggerZ+55;cam.x=p.x;cam.y=p.y;
