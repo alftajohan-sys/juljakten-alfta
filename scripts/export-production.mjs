@@ -350,6 +350,7 @@ const IMMUTABLE_DIR_PREFIXES = [
   'assets/sfx-v1/',
   'assets/sfx-interflora-v1/',
   'assets/sfx-school-v1/',
+  'assets/sfx-dog-v1/',
   'assets/credits-v1/',
   'assets/diploma-v1/',
   'intro-v2/assets/'
