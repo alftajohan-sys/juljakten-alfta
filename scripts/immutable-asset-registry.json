@@ -5,6 +5,14 @@
       "canonicalSha256": "a738fba31f2989636b84e54767b64e998511bff95cda69ee75c7eb51c7ad2e0c",
       "firstSeenBuild": "v413.html"
     },
+    "adventure/ambient-world-v3.js": {
+      "canonicalSha256": "508bf0b1af7f0c84fce48bbb334dbb189fb531449e2467c3086f815ea2b758e3",
+      "firstSeenBuild": "v418.html"
+    },
+    "adventure/ambient-world-v4.js": {
+      "canonicalSha256": "c4565dfa625fdc8f083ff6c7293c09746948ad634cdf0bc9df4b0839df8f1eb8",
+      "firstSeenBuild": "v419.html"
+    },
     "adventure/audio-manager-v1.js": {
       "canonicalSha256": "26e1f03af8fc21580e8b7e006a63e519eb75865d7ff90af531de21867076621d",
       "firstSeenBuild": "v413.html"
@@ -33,6 +41,10 @@
       "canonicalSha256": "8d9cae0a32913575bfc0734e53d0cfce0ff90a391f409db2d380c101b85f03dd",
       "firstSeenBuild": "v413.html"
     },
+    "adventure/dev-finale-v6.js": {
+      "canonicalSha256": "d5bafbe0592dfb3664fd515be0667fb7d8543bc53109472ddf6098f6a7cb21e1",
+      "firstSeenBuild": "v418.html"
+    },
     "adventure/diploma-data-v1.js": {
       "canonicalSha256": "45fd5bfef3cc9d004d41c667e9d40f65ee98f2d3e6a7911eb7758dcdeea259bb",
       "firstSeenBuild": "v413.html"
@@ -57,6 +69,10 @@
       "canonicalSha256": "be3e3b7b9fad1484487c25ded5261604192333a305679d49271acc65d4036c18",
       "firstSeenBuild": "v413.html"
     },
+    "adventure/fullscreen-v1.js": {
+      "canonicalSha256": "8dbc47a7631df243746cc9f666d9436ae1c2a23df9361484b1d892e3f6184cc0",
+      "firstSeenBuild": "v418.html"
+    },
     "adventure/gadgets-v1.webp": {
       "canonicalSha256": "5db230372a064dd7b8bc0411d019f79b7a8d9de5c75dc9b7c5b6d92f55b31ee9",
       "firstSeenBuild": "v359.html"
@@ -64,6 +80,10 @@
     "adventure/gadgets-v2.webp": {
       "canonicalSha256": "d99aed14ec53e52c45bc471e75ebdc83297b024cb21533b257b09519df066961",
       "firstSeenBuild": "v413.html"
+    },
+    "adventure/guide-dog-v1.js": {
+      "canonicalSha256": "22c4d3556e30c7bc0bfe2b225803345a9fe29c2751ce307244f4f26a8ce89a3c",
+      "firstSeenBuild": "v418.html"
     },
     "adventure/ham-cannon-v3.js": {
       "canonicalSha256": "317384924d86225723be25e60f55ce4a79f5477e4d115961e41c5e6f8ede2630",
@@ -336,6 +356,30 @@
     "assets/music-v1/sporthallen.ogg": {
       "canonicalSha256": "ebb21cb5a91fbb525733e27fc752993c7f3d1bc32d0de53ee67d532ceecd2df5",
       "firstSeenBuild": "v413.html"
+    },
+    "assets/sfx-dog-v1/dog-bark-1.mp3": {
+      "canonicalSha256": "daab4cd9e6071030733a59b8085b6f6d25fbd9f3057beb41b63952e08731ccd0",
+      "firstSeenBuild": "v418.html"
+    },
+    "assets/sfx-dog-v1/dog-bark-1.ogg": {
+      "canonicalSha256": "e82b3ac7031fe2d63c4464977dd9151ccc81b03d6d87b2c0f4a8fe81e8158bf2",
+      "firstSeenBuild": "v418.html"
+    },
+    "assets/sfx-dog-v1/dog-bark-2.mp3": {
+      "canonicalSha256": "763b255caeac0ecc89d2ae68ff67be8f699dffd57e228ac56e819fa013600747",
+      "firstSeenBuild": "v418.html"
+    },
+    "assets/sfx-dog-v1/dog-bark-2.ogg": {
+      "canonicalSha256": "ce0e717f7167cc5ef858fe6aec51d9e07a09b012d34af0784d7f9f1f854a4ae1",
+      "firstSeenBuild": "v418.html"
+    },
+    "assets/sfx-dog-v1/dog-bark-3.mp3": {
+      "canonicalSha256": "63abe17b5bd157c73c8aaae9c2407155995ca5e2f592ee7737160380d55af66c",
+      "firstSeenBuild": "v418.html"
+    },
+    "assets/sfx-dog-v1/dog-bark-3.ogg": {
+      "canonicalSha256": "08bc579b595e02ca55c67ad001bbd4910861070bf90ca2dc1981cb8b6cc13490",
+      "firstSeenBuild": "v418.html"
     },
     "assets/sfx-interflora-v1/flora-basket-1.mp3": {
       "canonicalSha256": "ea11b3e7060d057af277c250a0bce088a3bf579baa0801caa87b9b01f2be1f7a",
