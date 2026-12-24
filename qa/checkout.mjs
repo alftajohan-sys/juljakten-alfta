@@ -11,7 +11,7 @@ class Element{
  closest(){return null}
  set width(v){if(this.cv)this.cv.width=v}get width(){return this.cv?.width}
  set height(v){if(this.cv)this.cv.height=v}get height(){return this.cv?.height}
- getContext(...a){return this.cv.getContext(...a)}
+ getContext(...a){const ctx=this.cv.getContext(...a);if(ctx&&!ctx._julWrapped){ctx._julWrapped=true;const orig=ctx.drawImage.bind(ctx);ctx.drawImage=(img,...rest)=>orig(img?.cv||img,...rest)}return ctx}
  querySelector(s){if(!this.els.has(s))this.els.set(s,new Element());return this.els.get(s)}
  querySelectorAll(s){return [this.querySelector(s)]}
  append(...xs){for(let x of xs){this.children.push(x);x.parentElement=this}}
@@ -51,7 +51,7 @@ for(const [id,file,fn] of [['ica',active('ica-checkout-'),'startICA'],['ekmans',
  console.log('PASS',id,'10 customers, actual raycasts, wrong-payment rejection, correct keypad, completion and exit');
 }
 globalThis.innerWidth=1000;globalThis.innerHeight=700;
-const apMod=await instrument(active('apotek-sort-'),src=>src.replace(/raf=requestAnimationFrame\(draw\);\r?\n\}/, 'raf=requestAnimationFrame(draw);return {pills,cv,draw,close,get done(){return done},counts};\n}'));
+const apMod=await instrument(active('apotek-sort-'),src=>src.replace(/((?:raf=requestAnimationFrame\(draw\)|invalidate\(true\));)\s*\}\s*$/, '$1return {pills,cv,draw,close,get done(){return done},counts};\n}'));
 let ap=apMod.startApotek(T,renderer,()=>{});
 assert.equal(ap.pills.length,60);assert.deepEqual([0,1,2].map(c=>ap.pills.filter(p=>p.c===c).length),[20,20,20]);ap.draw(clock);
 for(let p of [...ap.pills].reverse()){assert(!p.sorted);ap.cv.onpointerdown({clientX:p.x,clientY:p.y,pointerId:1});ap.cv.onpointerup({clientX:[270,500,730][p.c],clientY:240,pointerId:1});assert(p.sorted)}

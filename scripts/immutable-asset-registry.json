@@ -1061,6 +1061,10 @@
       "canonicalSha256": "8920717c597b2526e78fea46fcc90ec09b0c97209b11767f37bb9f1d2ba0a464",
       "firstSeenBuild": "v413.html"
     },
+    "minigames/apotek-sort-v10-quest.js": {
+      "canonicalSha256": "c0eeeb69b4f06af5cc3ec5d553609b7781a8017a457570addd930006dc8fe3f9",
+      "firstSeenBuild": "v421.html"
+    },
     "minigames/apotek-sort-v3-quest.js": {
       "canonicalSha256": "1b511896b1ccd1cdf64c87f569880d49156bd300f7c72fe7c1c270e9a4e0c681",
       "firstSeenBuild": "v359.html"
@@ -1272,6 +1276,10 @@
     "minigames/rekonomerna-office-v11-quest.js": {
       "canonicalSha256": "dad4489545559565321b44ce2556fe374e88a2b2749834876add980129622558",
       "firstSeenBuild": "v413.html"
+    },
+    "minigames/rekonomerna-office-v12-quest.js": {
+      "canonicalSha256": "3f1beed88ad1d6a962f357e4c43352c4fa8e50884eede30f68d8ea19ba2aa0a6",
+      "firstSeenBuild": "v421.html"
     },
     "minigames/rekonomerna-office-v5-quest.js": {
       "canonicalSha256": "ce1c4e76e6aea6a129f1dbb5656ce1c0cc502c68e8045ca5598414b9d1633c71",

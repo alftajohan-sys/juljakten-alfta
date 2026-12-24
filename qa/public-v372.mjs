@@ -24,7 +24,7 @@ assert(html.includes('<header id="devHeader" hidden>'), 'devHeader must be hidde
 assert(html.includes('<div id="zoomTools" hidden>'), 'zoomTools must be hidden by default');
 assert(html.includes('<button id=debug hidden>'), 'debug button must be hidden by default');
 assert(html.includes('#devHeader[hidden],#zoomTools[hidden],#debug[hidden]{display:none!important}'), 'hidden dev UI must enforce display:none!important');
-assert(html.includes('const __julDev=(()=>{try{return new URLSearchParams(window.location.search).get(\'dev\')===\'1\'}catch{return false}})();'), 'Missing strict ?dev=1 check in julGameBoot');
+assert(html.includes('const __julDev=(()=>{try{return new URLSearchParams(window.location.search).get(\'dev\')===\'1\'}catch{return false}})();')||html.includes('const __julDev=(()=>{try{return window.location.origin!==\'https://juljakten-alfta.pages.dev\'&&new URLSearchParams(window.location.search).get(\'dev\')===\'1\'}catch{return false}})();'), 'Missing strict ?dev=1 check in julGameBoot');
 assert(html.includes('document.querySelector(\'#debug\').onclick=()=>{if(__julDev)show=!show;};'), 'debug collision view click must be gated on __julDev');
 assert(/renderer\.domElement\.addEventListener\('wheel',e=>\{if\(!__julDev(?:\|\|isDiplomaBlocking\(\))?\)return;/.test(html), 'wheel zoom must be gated on __julDev');
 assert(html.includes('const speed=delivery?340:(__julDev&&keys.shift?465:155);'), 'shift sprint shortcut must be gated on __julDev');
