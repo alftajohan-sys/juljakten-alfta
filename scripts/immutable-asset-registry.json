@@ -61,6 +61,10 @@
       "canonicalSha256": "aeca0ee9d7b2a5ca1ba36de4af4c58d07c8787446be611fef434583b7200e746",
       "firstSeenBuild": "v413.html"
     },
+    "adventure/dog-wayfinding-v1.js": {
+      "canonicalSha256": "2aa8f77906e92bc7c857cb17eb1a5ef0f6b818bda95471852077f20f820e1c0b",
+      "firstSeenBuild": "v422.html"
+    },
     "adventure/finale-cinematic-v4.js": {
       "canonicalSha256": "da4e0c879da9a215a3a1550727701f39ed1c4fae3c02328ec9e8e102efdaf2d0",
       "firstSeenBuild": "v413.html"
@@ -84,6 +88,10 @@
     "adventure/guide-dog-v1.js": {
       "canonicalSha256": "22c4d3556e30c7bc0bfe2b225803345a9fe29c2751ce307244f4f26a8ce89a3c",
       "firstSeenBuild": "v418.html"
+    },
+    "adventure/guide-dog-v2.js": {
+      "canonicalSha256": "79d54003066a0e371385615fd0e7d24dc81c64e7c1277adeb479a7f625ac17cc",
+      "firstSeenBuild": "v422.html"
     },
     "adventure/ham-cannon-v3.js": {
       "canonicalSha256": "317384924d86225723be25e60f55ce4a79f5477e4d115961e41c5e6f8ede2630",
